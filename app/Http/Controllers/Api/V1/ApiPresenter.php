@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Models\DiningTable;
+use App\Models\Invoice;
+use App\Models\Kot;
+use App\Models\MenuItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Restaurant;
+use App\Models\User;
+use App\Support\Money;
+use Illuminate\Support\Facades\URL;
+
+/** JSON shapes for the app. Money is always a string with 2 decimals. */
+final class ApiPresenter
+{
+    /** @return array<string, mixed> */
+    public static function user(User $u): array
+    {
+        return ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'mobile' => $u->mobile, 'role' => $u->role?->value];
+    }
+
+    /** @return array<string, mixed> */
+    public static function restaurant(Restaurant $r): array
+    {
+        return [
+            'id' => $r->id, 'name' => $r->name, 'gstin' => $r->gstin, 'phone' => $r->phone, 'address' => $r->address,
+            'city' => $r->city, 'state' => $r->state, 'prices_include_gst' => $r->prices_include_gst,
+            'default_gst_rate' => Money::str($r->default_gst_rate), 'service_charge_percent' => Money::str($r->service_charge_percent),
+            'bill_footer' => $r->bill_footer,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function menuItem(MenuItem $m): array
+    {
+        return [
+            'id' => $m->id, 'category_id' => $m->menu_category_id, 'name' => $m->name, 'short_code' => $m->short_code,
+            'description' => $m->description, 'food_type' => $m->food_type, 'price' => Money::str($m->price),
+            'gst_rate' => Money::str($m->gst_rate), 'is_available' => $m->is_available,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function table(DiningTable $t): array
+    {
+        $o = $t->openOrder;
+
+        return [
+            'id' => $t->id, 'name' => $t->name, 'area' => $t->area, 'seats' => $t->seats,
+            'status' => $o ? 'occupied' : 'free',
+            'open_order' => $o ? ['id' => $o->id, 'number' => $o->number, 'amount' => (string) $o->itemTotal(), 'since' => $o->created_at?->toIso8601String()] : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function item(OrderItem $i): array
+    {
+        return [
+            'id' => $i->id, 'menu_item_id' => $i->menu_item_id, 'name' => $i->name, 'food_type' => $i->food_type,
+            'quantity' => $i->qtyLabel(), 'price' => Money::str($i->price), 'gst_rate' => Money::str($i->gst_rate),
+            'amount' => Money::str(Money::of($i->price)->multipliedBy(Money::of($i->quantity))),
+            'notes' => $i->notes, 'status' => $i->status->value, 'kot_id' => $i->kot_id,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function order(Order $o, bool $withItems = true): array
+    {
+        $o->loadMissing(['diningTable', 'activeItems', 'invoice']);
+        $out = [
+            'id' => $o->id, 'number' => $o->number, 'date' => $o->order_date->toDateString(), 'type' => $o->type?->value,
+            'table' => $o->diningTable ? ['id' => $o->diningTable->id, 'name' => $o->diningTable->name] : null,
+            'status' => $o->status, 'customer_name' => $o->customer_name, 'customer_phone' => $o->customer_phone,
+            'guests' => $o->guests, 'notes' => $o->notes, 'item_total' => (string) $o->itemTotal(),
+            'item_count' => $o->activeItems->count(),
+            'unsent_count' => $o->activeItems->where('status.value', 'new')->count(),
+            'invoice_id' => $o->invoice?->id, 'created_at' => $o->created_at?->toIso8601String(),
+        ];
+        if ($withItems) {
+            $out['items'] = $o->items()->orderBy('id')->get()->map(fn (OrderItem $i) => self::item($i))->all();
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, mixed> */
+    public static function kot(Kot $k): array
+    {
+        $k->loadMissing(['order.diningTable', 'items']);
+
+        return [
+            'id' => $k->id, 'number' => $k->number, 'status' => $k->status, 'created_at' => $k->created_at?->toIso8601String(),
+            'order' => ['id' => $k->order->id, 'number' => $k->order->number, 'type' => $k->order->type?->value, 'table' => $k->order->diningTable?->name],
+            'items' => $k->items->map(fn (OrderItem $i) => self::item($i))->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function invoice(Invoice $inv): array
+    {
+        $inv->loadMissing(['payments', 'order.diningTable', 'order.activeItems']);
+
+        return [
+            'id' => $inv->id, 'number' => $inv->number, 'date' => $inv->invoice_date->toIso8601String(), 'status' => $inv->status,
+            'order' => ['id' => $inv->order->id, 'number' => $inv->order->number, 'type' => $inv->order->type?->value, 'table' => $inv->order->diningTable?->name],
+            'customer_name' => $inv->customer_name, 'customer_phone' => $inv->customer_phone, 'customer_gstin' => $inv->customer_gstin,
+            'item_total' => Money::str($inv->item_total), 'discount_amount' => Money::str($inv->discount_amount),
+            'service_charge' => Money::str($inv->service_charge), 'taxable_value' => Money::str($inv->taxable_value),
+            'cgst' => Money::str($inv->cgst), 'sgst' => Money::str($inv->sgst), 'round_off' => Money::str($inv->round_off),
+            'grand_total' => Money::str($inv->grand_total), 'tax_breakup' => $inv->tax_breakup ?? [],
+            'payments' => $inv->payments->map(fn ($p) => ['mode' => $p->mode, 'amount' => Money::str($p->amount), 'reference' => $p->reference])->all(),
+            'items' => $inv->order->activeItems->map(fn (OrderItem $i) => self::item($i))->values()->all(),
+            'print_url' => URL::temporarySignedRoute('invoice.print', now()->addDays(7), ['invoice' => $inv->id]),
+        ];
+    }
+}
