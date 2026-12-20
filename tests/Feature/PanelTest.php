@@ -42,11 +42,13 @@ it('lets a platform admin add a restaurant with its owner login', function () {
     expect($owner->restaurant_id)->toBe($r->id)->and($owner->role?->value)->toBe('owner')->and($owner->canUseRestaurant())->toBeTrue();
 });
 
-it('keeps admins and restaurant staff in their own panels', function () {
-    $d = Support::restaurant();
+it('keeps platform admins out of the restaurant panel', function () {
     $this->actingAs(admin())->get('/admin/restaurants')->assertOk();
     $this->get('/app')->assertForbidden();
+});
 
+it('keeps restaurant staff out of the admin panel', function () {
+    $d = Support::restaurant();
     $this->actingAs($d['owner'])->get('/app')->assertOk();
     $this->get('/admin')->assertForbidden();
 });
