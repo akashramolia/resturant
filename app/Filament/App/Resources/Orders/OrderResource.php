@@ -113,7 +113,7 @@ class OrderResource extends Resource
                 TextColumn::make('diningTable.name')->label('Table')->placeholder('-'),
                 TextColumn::make('customer_name')->label('Customer')->placeholder('-')->toggleable(),
                 TextColumn::make('item_count')->label('Items')->state(fn (Order $r): int => $r->activeItems->count()),
-                TextColumn::make('amount')->label('Amount')->state(fn (Order $r): string => Money::format($r->invoice?->grand_total ?? $r->itemTotal())),
+                TextColumn::make('amount')->label('Amount')->state(fn (Order $r): string => Money::format($r->invoice->grand_total ?? $r->itemTotal())),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     'open' => 'warning', 'billed' => 'success', default => 'danger'
                 }),

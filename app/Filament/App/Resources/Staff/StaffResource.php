@@ -83,7 +83,10 @@ class StaffResource extends Resource
     /** @return Builder<User> */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('restaurant_id', Staff::user()?->restaurant_id ?? 0);
+        /** @var Builder<User> $query */
+        $query = parent::getEloquentQuery();
+
+        return $query->where('restaurant_id', Staff::user()->restaurant_id ?? 0);
     }
 
     public static function canViewAny(): bool

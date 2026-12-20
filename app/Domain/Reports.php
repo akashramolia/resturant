@@ -69,7 +69,7 @@ final class Reports
         $types = [];
         $hours = [];
         foreach ($invoices as $inv) {
-            $t = $inv->order?->type?->value ?? 'dine_in';
+            $t = $inv->order->type->value ?? 'dine_in';
             $types[$t] = ['bills' => ($types[$t]['bills'] ?? 0) + 1, 'amount' => ($types[$t]['amount'] ?? BigDecimal::zero())->plus(Money::of($inv->grand_total))];
             $h = (int) $inv->invoice_date->format('G');
             $hours[$h] = ['bills' => ($hours[$h]['bills'] ?? 0) + 1, 'amount' => ($hours[$h]['amount'] ?? BigDecimal::zero())->plus(Money::of($inv->grand_total))];

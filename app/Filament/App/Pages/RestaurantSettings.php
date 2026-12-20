@@ -18,7 +18,11 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
-/** Restaurant profile and bill settings (owner / manager). */
+/**
+ * Restaurant profile and bill settings (owner / manager).
+ *
+ * @property-read Schema $form
+ */
 class RestaurantSettings extends Page implements HasForms
 {
     use InteractsWithForms;

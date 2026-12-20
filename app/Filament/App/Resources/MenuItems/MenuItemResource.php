@@ -48,7 +48,7 @@ class MenuItemResource extends Resource
             TextInput::make('price')->numeric()->minValue(0)->prefix('₹')->required(),
             Select::make('food_type')->options(MenuItem::FOOD_TYPES)->default('veg')->required(),
             TextInput::make('gst_rate')->label('GST %')->numeric()->minValue(0)->maxValue(28)->required()
-                ->default(fn (): string => (string) (Staff::user()?->restaurant?->default_gst_rate ?? '5')),
+                ->default(fn (): string => (string) (Staff::user()->restaurant->default_gst_rate ?? '5')),
             TextInput::make('hsn')->label('HSN / SAC')->maxLength(10)->default('996331'),
             TextInput::make('short_code')->label('Short code')->maxLength(20)->helperText('Optional, for quick search, e.g. PBM'),
             Select::make('station')->options(['kitchen' => 'Kitchen', 'bar' => 'Bar', 'bakery' => 'Bakery'])->default('kitchen')->required(),

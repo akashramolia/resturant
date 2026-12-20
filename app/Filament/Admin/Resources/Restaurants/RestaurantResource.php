@@ -20,7 +20,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
 /** Admin → Restaurants: add restaurants with their owner login, set plan and status, see usage. */
 class RestaurantResource extends Resource
@@ -102,12 +101,6 @@ class RestaurantResource extends Resource
                         Notification::make()->success()->title($r->name.' is now '.$r->status)->send();
                     }),
             ]);
-    }
-
-    /** @return Builder<Restaurant> */
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery();
     }
 
     public static function getRelations(): array
