@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * A guest of one restaurant, found by mobile number. Created or updated when a bill carries a phone number.
@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $total_spent
  * @property int $points_balance
  * @property bool $sms_opt_in
- * @property Carbon|null $last_visit_at
+ * @property CarbonInterface|null $last_visit_at
  */
 class Customer extends Model
 {

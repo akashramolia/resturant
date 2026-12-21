@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * Feedback for one bill. The row (with its random token) is made when the bill is generated;
@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property string $token
  * @property int|null $overall
- * @property Carbon|null $submitted_at
+ * @property CarbonInterface|null $submitted_at
  */
 class Feedback extends Model
 {

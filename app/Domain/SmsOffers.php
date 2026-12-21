@@ -35,7 +35,7 @@ final class SmsOffers
     public function count(string $audience, ?int $days): int
     {
         return $audience === 'top'
-            ? $this->audience($audience, $days)->get(['id'])->count()
+            ? min(100, $this->audience('all', $days)->count())
             : $this->audience($audience, $days)->count();
     }
 

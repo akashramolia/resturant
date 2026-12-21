@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\CustomerLoyalty;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\LoyaltyTransaction;
@@ -14,8 +13,6 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
-    public function __construct(private readonly CustomerLoyalty $loyalty) {}
-
     public function index(Request $request): JsonResponse
     {
         $this->allow($request);
