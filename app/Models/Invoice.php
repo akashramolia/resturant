@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[ObservedBy([InvoiceInventoryObserver::class])]
 class Invoice extends Model
@@ -22,7 +23,7 @@ class Invoice extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
-        'restaurant_id', 'order_id', 'number', 'fy', 'seq', 'invoice_date', 'customer_name', 'customer_phone', 'customer_gstin',
+        'restaurant_id', 'order_id', 'customer_id', 'number', 'fy', 'seq', 'invoice_date', 'customer_name', 'customer_phone', 'customer_gstin',
         'prices_include_gst', 'item_total', 'discount_type', 'discount_value', 'discount_amount', 'coupon_id', 'coupon_code', 'coupon_discount', 'service_charge_percent',
         'service_charge', 'taxable_value', 'cgst', 'sgst', 'round_off', 'grand_total', 'tax_breakup', 'status', 'created_by',
     ];
@@ -63,6 +64,24 @@ class Invoice extends Model
     public function manualDiscount(): string
     {
         return Money::str(Money::of($this->discount_amount)->minus(Money::of($this->coupon_discount)));
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /** @return HasOne<Feedback, $this> */
+    public function feedback(): HasOne
+    {
+        return $this->hasOne(Feedback::class);
+    }
+
+    /** @return HasMany<LoyaltyTransaction, $this> */
+    public function loyaltyTransactions(): HasMany
+    {
+        return $this->hasMany(LoyaltyTransaction::class);
     }
 
     /** @return HasMany<InvoicePayment, $this> */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\App\Resources\Invoices;
 
+use App\Domain\CustomerLoyalty;
 use App\Filament\App\Support\Staff;
 use App\Models\Invoice;
 use App\Support\Money;
@@ -69,9 +70,10 @@ class InvoiceResource extends Resource
                 Action::make('cancelBill')->label('Cancel bill')->icon(Heroicon::OutlinedXCircle)->color('danger')
                     ->visible(fn (Invoice $r): bool => $r->status === Invoice::STATUS_PAID && Staff::canManage())
                     ->requiresConfirmation()
-                    ->modalDescription('The bill stays in the list as cancelled and is left out of sales and GST reports. Its number is not reused.')
+                    ->modalDescription('The bill stays in the list as cancelled and is left out of sales and GST reports. Its number is not reused, and any loyalty points from it are taken back.')
                     ->action(function (Invoice $r): void {
                         $r->update(['status' => Invoice::STATUS_CANCELLED]);
+                        app(CustomerLoyalty::class)->reverseBill($r, Staff::user());
                         Notification::make()->success()->title('Bill '.$r->number.' cancelled ('.Money::format($r->grand_total).')')->send();
                     }),
             ]);

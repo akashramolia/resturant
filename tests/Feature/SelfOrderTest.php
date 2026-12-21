@@ -224,8 +224,10 @@ it('expires QR orders nobody handled', function () {
     expect(selfOrders()->value('status'))->toBe('expired');
 });
 
-it('schedules the expiry inside the scheduler process', function () {
+it('schedules every job inside the scheduler process', function () {
     $this->artisan('schedule:list')->expectsOutputToContain('expire-self-orders')->assertSuccessful();
+    $this->artisan('schedule:list')->expectsOutputToContain('prune-api-tokens')->assertSuccessful();
+    $this->artisan('schedule:list')->doesntExpectOutputToContain('artisan')->assertSuccessful();
 });
 
 it('shows QR orders in the panel and accepts them there', function () {

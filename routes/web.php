@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Guest\GuestOrderPageController;
+use App\Http\Controllers\Web\FeedbackController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\PrintController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -28,3 +29,7 @@ Route::middleware('throttle:guest-page')
 
 // Printable QR codes for every table (signed link from the restaurant panel).
 Route::get('print/table-qr/{restaurant}', [PrintController::class, 'tableQr'])->middleware(['signed', 'throttle:30,1'])->whereNumber('restaurant')->name('table-qr.print');
+
+// Guest feedback after the meal (link printed on the bill). The random token is the access check.
+Route::get('feedback/{token}', [FeedbackController::class, 'show'])->middleware('throttle:60,1')->name('feedback.show');
+Route::post('feedback/{token}', [FeedbackController::class, 'store'])->middleware('throttle:10,1')->name('feedback.store');
