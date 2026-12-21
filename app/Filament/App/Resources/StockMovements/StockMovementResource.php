@@ -55,7 +55,7 @@ class StockMovementResource extends Resource
                 TextColumn::make('balance_after')->label('Stock after')
                     ->formatStateUsing(fn (StockMovement $record): string => InventoryItem::qty($record->balance_after, $record->inventoryItem?->unit)),
                 TextColumn::make('reference')->label('Reference')->placeholder('-')
-                    ->state(fn (StockMovement $record): ?string => $record->invoice?->number
+                    ->state(fn (StockMovement $record): ?string => $record->invoice->number
                         ?? ($record->purchase ? 'Purchase'.($record->purchase->supplier ? ' from '.$record->purchase->supplier->name : '') : null)),
                 TextColumn::make('note')->placeholder('-')->toggleable(),
             ])

@@ -89,7 +89,7 @@ class InventoryController extends Controller
             'id' => $m->id, 'at' => $m->moved_at->toIso8601String(), 'type' => $m->type,
             'type_label' => StockMovement::TYPES[$m->type] ?? $m->type,
             'quantity' => InventoryItem::qty($m->quantity), 'balance_after' => InventoryItem::qty($m->balance_after),
-            'reference' => $m->invoice?->number ?? $m->purchase?->supplier?->name, 'note' => $m->note,
+            'reference' => $m->invoice->number ?? $m->purchase?->supplier?->name, 'note' => $m->note,
         ])->all()]);
     }
 
