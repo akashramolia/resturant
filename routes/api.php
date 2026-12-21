@@ -8,11 +8,20 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\SelfOrderController;
 use App\Http\Controllers\Api\V1\TableController;
+use App\Http\Controllers\Guest\GuestOrderApiController;
 use Illuminate\Support\Facades\Route;
 
 // REST API for the Flutter app. Base: {APP_URL}/api/v1
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Public QR table ordering and kiosk (no sign-in; the token in the link is the access check).
+Route::prefix('public')->group(function () {
+    Route::post('tables/{token}/orders', [GuestOrderApiController::class, 'placeTable'])->middleware('throttle:guest-place')->where('token', '[A-Za-z0-9]+')->name('guest.api.table');
+    Route::post('kiosk/{token}/orders', [GuestOrderApiController::class, 'placeKiosk'])->middleware('throttle:guest-place')->where('token', '[A-Za-z0-9]+')->name('guest.api.kiosk');
+    Route::get('self-orders/{publicToken}', [GuestOrderApiController::class, 'status'])->middleware('throttle:guest-status')->where('publicToken', '[A-Za-z0-9_]+')->name('guest.api.status');
+});
 
 Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
@@ -32,6 +41,10 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::post('orders/{order}/preview-bill', [OrderController::class, 'preview'])->whereNumber('order');
     Route::post('orders/{order}/bill', [OrderController::class, 'bill'])->whereNumber('order');
     Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order');
+
+    Route::get('self-orders', [SelfOrderController::class, 'index']);
+    Route::post('self-orders/{selfOrder}/accept', [SelfOrderController::class, 'accept'])->whereNumber('selfOrder');
+    Route::post('self-orders/{selfOrder}/reject', [SelfOrderController::class, 'reject'])->whereNumber('selfOrder');
 
     Route::get('kitchen/kots', [KitchenController::class, 'index']);
     Route::post('kitchen/items/{item}/status', [KitchenController::class, 'itemStatus'])->whereNumber('item');

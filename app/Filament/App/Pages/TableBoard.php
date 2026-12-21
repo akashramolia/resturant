@@ -8,6 +8,7 @@ use App\Filament\App\Resources\Orders\OrderResource;
 use App\Filament\App\Support\Staff;
 use App\Models\DiningTable;
 use App\Models\Order;
+use App\Models\SelfOrder;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -67,5 +68,15 @@ class TableBoard extends Page
     public function newOrderUrl(): string
     {
         return OrderResource::getUrl('create');
+    }
+
+    public function pendingSelfOrders(): int
+    {
+        return SelfOrder::query()->where('status', SelfOrder::STATUS_PENDING)->count();
+    }
+
+    public function selfOrdersUrl(): string
+    {
+        return SelfOrders::getUrl();
     }
 }
