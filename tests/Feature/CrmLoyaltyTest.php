@@ -154,13 +154,13 @@ it('keeps customers apart between restaurants and from waiters', function () {
     $a = loyaltyDiner('Alpha');
     $b = loyaltyDiner('Beta');
     $alphaCustomer = giveCustomer($a, '9876543210', 100);
-    giveCustomer($b, '9876543210', 5, 'Same phone at Beta');
+    giveCustomer($b, '9876543210', 60, 'Same phone at Beta');
 
     Sanctum::actingAs($b['owner']);
     $this->getJson('/api/v1/customers/'.$alphaCustomer->id)->assertNotFound();
     $this->patchJson('/api/v1/customers/'.$alphaCustomer->id, ['name' => 'X'])->assertNotFound();
     $this->getJson('/api/v1/customers')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Same phone at Beta');
-    $this->getJson('/api/v1/customers/lookup?phone=9876543210')->assertJsonPath('data.points_balance', 5);
+    $this->getJson('/api/v1/customers/lookup?phone=9876543210')->assertJsonPath('data.points_balance', 60);
     // Beta cannot spend Alpha's points.
     $o = tikkaOrder($b);
     $this->postJson('/api/v1/orders/'.$o.'/bill', ['customer_phone' => '9876543210', 'payments' => [['mode' => 'loyalty', 'amount' => 100], ['mode' => 'cash', 'amount' => 110]]])
@@ -263,9 +263,11 @@ it('renders the customer screens and bills with points from the web panel', func
             'payments' => [['mode' => 'loyalty', 'amount' => 100, 'reference' => null], ['mode' => 'cash', 'amount' => 110, 'reference' => null]],
         ]);
     expect($order->refresh()->status)->toBe(Order::STATUS_BILLED)->and($c->refresh()->points_balance)->toBe(5);
+});
 
-    $waiter = Support::staff($d['restaurant'], UserRole::Waiter, 'waiter@test.local');
-    $this->actingAs($waiter);
+it('keeps customer screens from waiters', function () {
+    $d = loyaltyDiner();
+    $this->actingAs(Support::staff($d['restaurant'], UserRole::Waiter, 'waiter@test.local'));
     foreach (['/app/customers', '/app/feedback', '/app/sms-campaigns', '/app/loyalty-settings'] as $url) {
         $this->get($url)->assertForbidden();
     }

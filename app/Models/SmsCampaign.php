@@ -36,6 +36,8 @@ class SmsCampaign extends Model
         'top' => 'Top 100 by total spent',
     ];
 
+    protected $attributes = ['status' => self::DRAFT, 'audience' => 'all'];
+
     protected $fillable = [
         'restaurant_id', 'name', 'message', 'dlt_template_id', 'audience', 'audience_days', 'status',
         'recipients', 'sent', 'failed', 'driver', 'created_by', 'sent_at',
