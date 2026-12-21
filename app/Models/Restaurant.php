@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Restaurant extends Model
 {
@@ -16,7 +17,10 @@ class Restaurant extends Model
     protected $fillable = [
         'name', 'legal_name', 'gstin', 'fssai', 'phone', 'email', 'address', 'city', 'state', 'pincode',
         'plan', 'status', 'invoice_prefix', 'prices_include_gst', 'default_gst_rate', 'service_charge_percent', 'bill_footer',
+        'self_order_enabled', 'kiosk_enabled', 'kiosk_token',
     ];
+
+    protected $hidden = ['kiosk_token'];
 
     protected function casts(): array
     {
@@ -24,6 +28,8 @@ class Restaurant extends Model
             'prices_include_gst' => 'boolean',
             'default_gst_rate' => 'decimal:2',
             'service_charge_percent' => 'decimal:2',
+            'self_order_enabled' => 'boolean',
+            'kiosk_enabled' => 'boolean',
         ];
     }
 
@@ -54,5 +60,21 @@ class Restaurant extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class)->withoutGlobalScope('restaurant');
+    }
+
+    /** Kiosk link; creates the kiosk token the first time. */
+    public function kioskUrl(): string
+    {
+        if (empty($this->kiosk_token)) {
+            $this->forceFill(['kiosk_token' => Str::random(32)])->save();
+        }
+
+        return route('guest.kiosk', ['token' => $this->kiosk_token]);
+    }
+
+    /** @return HasMany<SelfOrder, $this> */
+    public function selfOrders(): HasMany
+    {
+        return $this->hasMany(SelfOrder::class)->withoutGlobalScope('restaurant');
     }
 }
