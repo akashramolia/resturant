@@ -48,6 +48,7 @@ class InvoiceResource extends Resource
                 TextColumn::make('taxable_value')->label('Taxable')->money('INR')->summarize(Sum::make()->money('INR')->label('')),
                 TextColumn::make('cgst')->label('CGST')->money('INR')->summarize(Sum::make()->money('INR')->label(''))->toggleable(),
                 TextColumn::make('sgst')->label('SGST')->money('INR')->summarize(Sum::make()->money('INR')->label(''))->toggleable(),
+                TextColumn::make('coupon_code')->label('Coupon')->placeholder('-')->searchable()->toggleable(),
                 TextColumn::make('grand_total')->label('Total')->money('INR')->weight('bold')->summarize(Sum::make()->money('INR')->label('')),
                 TextColumn::make('paid_by')->label('Paid by')->state(fn (Invoice $r): string => $r->paymentSummary()),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => $state === Invoice::STATUS_PAID ? 'success' : 'danger'),

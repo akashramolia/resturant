@@ -24,8 +24,11 @@ class Order extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    /** Items moved into another order by a table merge; see merged_into_order_id. */
+    public const STATUS_MERGED = 'merged';
+
     protected $fillable = [
-        'restaurant_id', 'order_date', 'number', 'type', 'dining_table_id', 'status',
+        'restaurant_id', 'order_date', 'number', 'type', 'dining_table_id', 'status', 'merged_into_order_id',
         'customer_name', 'customer_phone', 'guests', 'notes', 'created_by', 'closed_at',
     ];
 
@@ -66,6 +69,12 @@ class Order extends Model
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class)->where('status', Invoice::STATUS_PAID);
+    }
+
+    /** @return BelongsTo<Order, $this> */
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'merged_into_order_id');
     }
 
     /** @return BelongsTo<User, $this> */

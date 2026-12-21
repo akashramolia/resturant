@@ -91,7 +91,7 @@ class OrderResource extends Resource
                 TextEntry::make('type')->formatStateUsing(fn (?OrderType $state): string => $state?->label() ?? '-'),
                 TextEntry::make('diningTable.name')->label('Table')->placeholder('-'),
                 TextEntry::make('status')->badge()->color(fn (string $state): string => match ($state) {
-                    'open' => 'warning', 'billed' => 'success', default => 'danger'
+                    'open' => 'warning', 'billed' => 'success', 'merged' => 'gray', default => 'danger'
                 }),
                 TextEntry::make('customer_name')->placeholder('-'),
                 TextEntry::make('customer_phone')->placeholder('-'),
@@ -115,12 +115,12 @@ class OrderResource extends Resource
                 TextColumn::make('item_count')->label('Items')->state(fn (Order $r): int => $r->activeItems->count()),
                 TextColumn::make('amount')->label('Amount')->state(fn (Order $r): string => Money::format($r->invoice->grand_total ?? $r->itemTotal())),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
-                    'open' => 'warning', 'billed' => 'success', default => 'danger'
+                    'open' => 'warning', 'billed' => 'success', 'merged' => 'gray', default => 'danger'
                 }),
                 TextColumn::make('created_at')->label('Time')->time('h:i A'),
             ])
             ->filters([
-                SelectFilter::make('status')->options([Order::STATUS_OPEN => 'Open', Order::STATUS_BILLED => 'Billed', Order::STATUS_CANCELLED => 'Cancelled'])
+                SelectFilter::make('status')->options([Order::STATUS_OPEN => 'Open', Order::STATUS_BILLED => 'Billed', Order::STATUS_CANCELLED => 'Cancelled', Order::STATUS_MERGED => 'Merged'])
                     ->default(Order::STATUS_OPEN),
                 SelectFilter::make('type')->options(OrderType::options()),
                 Filter::make('order_date')->schema([DatePicker::make('date')->label('Date')])
