@@ -16,4 +16,5 @@ Schedule::command('restaurant:import-admins')->hourly()->when(fn (): bool => fil
 Artisan::command('restaurant:expire-self-orders', function (SelfOrderService $selfOrders): void {
     $this->info('Expired '.$selfOrders->expireStale().' customer orders.');
 })->purpose('Expire QR and kiosk orders that staff did not handle');
-Schedule::command('restaurant:expire-self-orders')->everyFiveMinutes();
+// Runs inside the scheduler process: the hosting's PHP has no proc_open, so Schedule::command cannot start it.
+Schedule::call(fn () => app(SelfOrderService::class)->expireStale())->everyFiveMinutes()->name('expire-self-orders')->withoutOverlapping();
