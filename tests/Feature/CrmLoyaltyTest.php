@@ -17,12 +17,12 @@ use App\Models\LoyaltyTransaction;
 use App\Models\Order;
 use App\Models\SmsCampaign;
 use App\Models\SmsMessage;
-use App\Sms\SmsResult;
 use App\Sms\SmsSender;
 use App\Support\CurrentRestaurant;
 use Filament\Facades\Filament;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
+use Tests\Feature\FailingSmsSender;
 use Tests\Feature\Support;
 
 /** Restaurant with loyalty on: 5 points per Rs 100, 1 point = Rs 1, 50 points before redeeming. */
@@ -226,22 +226,7 @@ it('sends SMS offers only to customers who agreed, through the configured driver
 it('marks failed messages from the SMS provider', function () {
     $d = loyaltyDiner();
     giveCustomer($d, '9000000002', 0);
-    app()->bind(SmsSender::class, fn () => new class implements SmsSender {
-        public function name(): string
-        {
-            return 'fake';
-        }
-
-        public function isLive(): bool
-        {
-            return true;
-        }
-
-        public function send(string $phone, string $message, ?string $dltTemplateId = null): SmsResult
-        {
-            return SmsResult::failed('Template not approved');
-        }
-    });
+    app()->bind(SmsSender::class, fn () => new FailingSmsSender);
     app(CurrentRestaurant::class)->set($d['restaurant']->id);
     $c = SmsCampaign::query()->create(['name' => 'X', 'message' => 'Hello', 'audience' => 'all']);
     app(SmsOffers::class)->send($c);
