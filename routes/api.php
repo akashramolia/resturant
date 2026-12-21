@@ -3,11 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
-<<<<<<< HEAD
-use App\Http\Controllers\Api\V1\InventoryController;
-=======
 use App\Http\Controllers\Api\V1\CouponController;
->>>>>>> 65614ee (Add coupon codes on bills, merge tables and move table (v2))
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
 use App\Http\Controllers\Api\V1\MenuController;

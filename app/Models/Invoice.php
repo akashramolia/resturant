@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurant;
-<<<<<<< HEAD
 use App\Observers\InvoiceInventoryObserver;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-=======
 use App\Support\Money;
->>>>>>> 65614ee (Add coupon codes on bills, merge tables and move table (v2))
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
