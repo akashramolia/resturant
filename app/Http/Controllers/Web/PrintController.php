@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Invoice;
 use App\Models\DiningTable;
+use App\Models\Invoice;
 use App\Models\Kot;
 use App\Models\Restaurant;
 use App\Support\CurrentRestaurant;

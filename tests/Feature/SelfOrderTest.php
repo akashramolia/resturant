@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 use App\Domain\SelfOrderService;
 use App\Enums\UserRole;
+use App\Filament\App\Pages\RestaurantSettings;
 use App\Filament\App\Pages\SelfOrders;
 use App\Models\DiningTable;
 use App\Models\Kot;
+use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Restaurant;
 use App\Models\SelfOrder;
+use App\Models\User;
 use App\Support\CurrentRestaurant;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Feature\Support;
 
-/** @return array{restaurant: App\Models\Restaurant, owner: App\Models\User, items: list<App\Models\MenuItem>, tables: list<DiningTable>} */
+/** @return array{restaurant: Restaurant, owner: User, items: list<MenuItem>, tables: list<DiningTable>} */
 function qrRestaurant(string $name = 'Test Diner', bool $qr = true, bool $kiosk = true): array
 {
     $d = Support::restaurant($name);
@@ -33,7 +38,8 @@ function tableToken(DiningTable $t): string
     return (string) DiningTable::query()->withoutGlobalScope('restaurant')->whereKey($t->id)->value('qr_token');
 }
 
-function selfOrders(): Illuminate\Database\Eloquent\Builder
+/** @return Builder<SelfOrder> */
+function selfOrders(): Builder
 {
     return SelfOrder::query()->withoutGlobalScope('restaurant');
 }
@@ -253,7 +259,7 @@ it('saves the QR and kiosk switches in settings', function () {
     $this->actingAs($d['owner']);
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    Livewire::test(App\Filament\App\Pages\RestaurantSettings::class)
+    Livewire::test(RestaurantSettings::class)
         ->set('data.self_order_enabled', true)
         ->set('data.kiosk_enabled', true)
         ->call('save')
