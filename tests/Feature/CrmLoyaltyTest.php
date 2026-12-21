@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\CustomerLoyalty;
+use App\Domain\DomainException;
+use App\Domain\OrderService;
 use App\Domain\SmsOffers;
 use App\Enums\UserRole;
 use App\Filament\App\Resources\Customers\Pages\ViewCustomer;
@@ -218,14 +220,13 @@ it('sends SMS offers only to customers who agreed, through the configured driver
         ->and(SmsMessage::query()->pluck('status')->unique()->all())->toBe(['logged'])
         ->and(SmsMessage::query()->withoutGlobalScope('restaurant')->where('phone', '9000000001')->exists())->toBeFalse();
 
-    expect(fn () => $offers->send($c))->toThrow(App\Domain\DomainException::class);
+    expect(fn () => $offers->send($c))->toThrow(DomainException::class);
 });
 
 it('marks failed messages from the SMS provider', function () {
     $d = loyaltyDiner();
     giveCustomer($d, '9000000002', 0);
-    app()->bind(SmsSender::class, fn () => new class implements SmsSender
-    {
+    app()->bind(SmsSender::class, fn () => new class implements SmsSender {
         public function name(): string
         {
             return 'fake';
@@ -269,7 +270,7 @@ it('renders the customer screens and bills with points from the web panel', func
     expect(SmsCampaign::query()->where('name', 'Diwali')->value('status'))->toBe('draft');
 
     app(CurrentRestaurant::class)->set($d['restaurant']->id);
-    $order = app(App\Domain\OrderService::class)->create($d['restaurant'], $d['owner'], ['type' => 'takeaway'], [['menu_item_id' => $d['items'][0]->id, 'quantity' => 1]]);
+    $order = app(OrderService::class)->create($d['restaurant'], $d['owner'], ['type' => 'takeaway'], [['menu_item_id' => $d['items'][0]->id, 'quantity' => 1]]);
     app(CurrentRestaurant::class)->set(null);
     Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
         ->callAction('bill', data: [

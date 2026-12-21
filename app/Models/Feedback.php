@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToRestaurant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Feedback for one bill. The row (with its random token) is made when the bill is generated;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $token
  * @property int|null $overall
- * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property Carbon|null $submitted_at
  */
 class Feedback extends Model
 {

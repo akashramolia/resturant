@@ -8,6 +8,7 @@ use App\Filament\App\Support\Staff;
 use App\Models\Customer;
 use App\Support\Money;
 use BackedEnum;
+use Closure;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -48,7 +49,7 @@ class CustomerResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('phone')->label('Mobile number')->tel()->required()->maxLength(15)
                 ->dehydrateStateUsing(fn (?string $state): ?string => Customer::normalisePhone($state) ?? $state)
-                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                     if (Customer::normalisePhone((string) $value) === null) {
                         $fail('Enter a 10-digit Indian mobile number.');
                     }
