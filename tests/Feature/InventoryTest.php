@@ -255,5 +255,6 @@ it('renders the inventory pages and adds a raw material from the panel', functio
     expect((string) $dal->current_stock)->toBe('4.000')->and($dal->restaurant_id)->toBe($d['restaurant']->id);
 
     $waiter = Support::staff($d['restaurant'], UserRole::Waiter, 'waiter2@test.local');
+    $this->flushSession();
     $this->actingAs($waiter)->get('/app/raw-materials')->assertForbidden();
 });
