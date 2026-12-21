@@ -1,5 +1,11 @@
 <x-filament-panels::page>
     <div wire:poll.15s>
+        @php $waiting = $this->pendingSelfOrders(); @endphp
+        @if ($waiting > 0)
+            <a href="{{ $this->selfOrdersUrl() }}" style="display:block; margin-bottom:1rem; padding:.75rem 1rem; border-radius:10px; background:#fff7ed; border:2px solid #EA8B0F; color:#9a3412; font-weight:600; text-decoration:none">
+                {{ $waiting }} customer {{ $waiting === 1 ? 'order is' : 'orders are' }} waiting from QR codes or the kiosk. Tap to accept.
+            </a>
+        @endif
         <div style="display:flex; gap:1rem; align-items:center; margin-bottom:1rem; flex-wrap:wrap">
             <x-filament::button tag="a" :href="$this->newOrderUrl()" icon="heroicon-o-plus-circle">New takeaway / delivery order</x-filament::button>
             <span style="display:inline-flex; align-items:center; gap:.4rem"><span style="width:14px;height:14px;border-radius:4px;background:#dcfce7;border:1px solid #16a34a"></span> Free</span>

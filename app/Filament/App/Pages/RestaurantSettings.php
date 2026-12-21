@@ -54,6 +54,7 @@ class RestaurantSettings extends Page implements HasForms
         $this->form->fill(Staff::restaurant()->only([
             'name', 'legal_name', 'gstin', 'fssai', 'phone', 'email', 'address', 'city', 'state', 'pincode',
             'invoice_prefix', 'prices_include_gst', 'default_gst_rate', 'service_charge_percent', 'bill_footer',
+            'self_order_enabled', 'kiosk_enabled',
         ]));
     }
 
@@ -80,6 +81,12 @@ class RestaurantSettings extends Page implements HasForms
                     ->helperText('0 = no service charge. Staff can switch it off on a bill.'),
                 Toggle::make('prices_include_gst')->label('Menu prices include GST'),
                 Textarea::make('bill_footer')->label('Bill footer')->rows(2)->maxLength(500)->columnSpanFull()->placeholder('Thank you! Visit again.'),
+            ]),
+            Section::make('QR and kiosk ordering')->columns(2)->schema([
+                Toggle::make('self_order_enabled')->label('Customers can order by scanning the table QR code')
+                    ->helperText('Orders wait in Service → QR & kiosk orders until staff accept them. Print the codes from that page.'),
+                Toggle::make('kiosk_enabled')->label('Self-service kiosk (takeaway, pay at the counter)')
+                    ->helperText('Open the kiosk link from Service → QR & kiosk orders on a tablet at the counter.'),
             ]),
         ]);
     }

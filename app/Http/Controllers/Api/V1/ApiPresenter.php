@@ -11,6 +11,8 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
+use App\Models\SelfOrder;
+use App\Models\SelfOrderItem;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Support\Facades\URL;
@@ -116,6 +118,24 @@ final class ApiPresenter
             'payments' => $inv->payments->map(fn ($p) => ['mode' => $p->mode, 'amount' => Money::str($p->amount), 'reference' => $p->reference])->all(),
             'items' => $inv->order->activeItems->map(fn (OrderItem $i) => self::item($i))->values()->all(),
             'print_url' => URL::temporarySignedRoute('invoice.print', now()->addDays(7), ['invoice' => $inv->id]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function selfOrder(SelfOrder $s): array
+    {
+        $s->loadMissing(['diningTable', 'items']);
+
+        return [
+            'id' => $s->id, 'code' => $s->code(), 'source' => $s->source, 'status' => $s->status,
+            'table' => $s->diningTable ? ['id' => $s->diningTable->id, 'name' => $s->diningTable->name] : null,
+            'customer_name' => $s->customer_name, 'customer_phone' => $s->customer_phone, 'notes' => $s->notes,
+            'total' => (string) $s->itemTotal(), 'order_id' => $s->order_id, 'reject_reason' => $s->reject_reason,
+            'created_at' => $s->created_at?->toIso8601String(),
+            'items' => $s->items->map(fn (SelfOrderItem $i): array => [
+                'name' => $i->name, 'food_type' => $i->food_type, 'quantity' => $i->qtyLabel(),
+                'price' => Money::str($i->price), 'notes' => $i->notes,
+            ])->values()->all(),
         ];
     }
 }
