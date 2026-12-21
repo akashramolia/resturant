@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
 use App\Http\Controllers\Api\V1\MenuController;
@@ -52,4 +53,18 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice');
     Route::get('reports/summary', [InvoiceController::class, 'summary']);
+
+    // Inventory (owner and manager).
+    Route::prefix('inventory')->group(function () {
+        Route::get('items', [InventoryController::class, 'items']);
+        Route::post('items', [InventoryController::class, 'storeItem']);
+        Route::post('items/{item}/wastage', [InventoryController::class, 'wastage'])->whereNumber('item');
+        Route::post('items/{item}/count', [InventoryController::class, 'count'])->whereNumber('item');
+        Route::get('items/{item}/movements', [InventoryController::class, 'movements'])->whereNumber('item');
+        Route::get('suppliers', [InventoryController::class, 'suppliers']);
+        Route::get('purchases', [InventoryController::class, 'purchases']);
+        Route::post('purchases', [InventoryController::class, 'storePurchase']);
+        Route::post('purchases/{purchase}/cancel', [InventoryController::class, 'cancelPurchase'])->whereNumber('purchase');
+        Route::get('report', [InventoryController::class, 'report']);
+    });
 });
