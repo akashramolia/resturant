@@ -175,7 +175,9 @@ class ViewOrder extends ViewRecord
                                 ->mapWithKeys(fn (Order $o): array => [$o->id => $o->label().' · '.Money::format($o->itemTotal())])->all()),
                     ])
                     ->action(function (array $data): void {
-                        $this->attempt(fn () => $this->service()->mergeOrders($this->order(), array_values(array_map('intval', (array) ($data['order_ids'] ?? [])))), 'Tables merged');
+                        $this->attempt(function () use ($data): void {
+                            $this->service()->mergeOrders($this->order(), array_values(array_map('intval', (array) ($data['order_ids'] ?? []))));
+                        }, 'Tables merged');
                         $this->getRecord()->refresh();
                     }),
                 Action::make('moveTable')->label('Move to another table')->icon(Heroicon::OutlinedArrowsRightLeft)
@@ -187,7 +189,9 @@ class ViewOrder extends ViewRecord
                                 ->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                     ])
                     ->action(function (array $data): void {
-                        $this->attempt(fn () => $this->service()->moveTable($this->order(), (int) $data['dining_table_id']), 'Order moved');
+                        $this->attempt(function () use ($data): void {
+                            $this->service()->moveTable($this->order(), (int) $data['dining_table_id']);
+                        }, 'Order moved');
                         $this->getRecord()->refresh();
                     }),
                 Action::make('cancelOrder')->label('Cancel order')->icon(Heroicon::OutlinedXCircle)->color('danger')
