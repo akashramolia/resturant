@@ -23,7 +23,7 @@ class PrintController extends Controller
         $restaurantId = Invoice::query()->withoutGlobalScope('restaurant')->whereKey($invoice)->value('restaurant_id');
         abort_if($restaurantId === null, 404);
         app(CurrentRestaurant::class)->set((int) $restaurantId);
-        $inv = Invoice::query()->with(['restaurant', 'payments', 'order.diningTable'])->findOrFail($invoice);
+        $inv = Invoice::query()->with(['restaurant', 'payments', 'order.diningTable', 'customer', 'feedback', 'loyaltyTransactions'])->findOrFail($invoice);
         $items = $inv->order->items()->where('status', '!=', 'cancelled')->orderBy('id')->get();
 
         return view('print.invoice', ['inv' => $inv, 'items' => $items, 'r' => $inv->restaurant]);

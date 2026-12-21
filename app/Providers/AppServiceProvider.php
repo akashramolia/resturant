@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Sms\LogSmsSender;
+use App\Sms\SmsSender;
 use App\Support\CurrentRestaurant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->scoped(CurrentRestaurant::class);
+        $this->app->bind(SmsSender::class, fn (): SmsSender => match (config('sms.driver')) {
+            'log', null, '' => new LogSmsSender,
+            default => throw new InvalidArgumentException('Unknown SMS_DRIVER "'.config('sms.driver').'".'),
+        });
     }
 
     public function boot(): void

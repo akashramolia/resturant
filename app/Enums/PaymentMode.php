@@ -10,11 +10,13 @@ enum PaymentMode: string
     case Upi = 'upi';
     case Card = 'card';
     case Other = 'other';
+    case Loyalty = 'loyalty'; // paid from the customer's loyalty points
 
     public function label(): string
     {
         return match ($this) {
             self::Upi => 'UPI',
+            self::Loyalty => 'Loyalty points',
             default => ucfirst($this->value),
         };
     }

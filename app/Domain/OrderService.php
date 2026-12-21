@@ -309,6 +309,8 @@ final class OrderService
                     'reference' => $p['reference'] ?? null,
                 ]);
             }
+            // Customer, loyalty points and feedback link (throws, and so rolls back the bill, if points cannot be used).
+            app(CustomerLoyalty::class)->recordBill($restaurant, $invoice, $user);
             $order->items()->where('status', ItemStatus::New->value)->update(['status' => ItemStatus::Served->value]);
             $order->update(['status' => Order::STATUS_BILLED, 'closed_at' => now()]);
 

@@ -18,6 +18,7 @@ class Restaurant extends Model
         'name', 'legal_name', 'gstin', 'fssai', 'phone', 'email', 'address', 'city', 'state', 'pincode',
         'plan', 'status', 'invoice_prefix', 'prices_include_gst', 'default_gst_rate', 'service_charge_percent', 'bill_footer',
         'self_order_enabled', 'kiosk_enabled', 'kiosk_token',
+        'loyalty_enabled', 'loyalty_points_per_100', 'loyalty_point_value', 'loyalty_min_redeem', 'feedback_enabled',
     ];
 
     protected $hidden = ['kiosk_token'];
@@ -30,6 +31,11 @@ class Restaurant extends Model
             'service_charge_percent' => 'decimal:2',
             'self_order_enabled' => 'boolean',
             'kiosk_enabled' => 'boolean',
+            'loyalty_enabled' => 'boolean',
+            'loyalty_points_per_100' => 'decimal:2',
+            'loyalty_point_value' => 'decimal:2',
+            'loyalty_min_redeem' => 'integer',
+            'feedback_enabled' => 'boolean',
         ];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CouponController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
@@ -72,4 +73,9 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
         Route::post('purchases/{purchase}/cancel', [InventoryController::class, 'cancelPurchase'])->whereNumber('purchase');
         Route::get('report', [InventoryController::class, 'report']);
     });
+
+    Route::get('customers', [CustomerController::class, 'index']);
+    Route::get('customers/lookup', [CustomerController::class, 'lookup']);
+    Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
+    Route::patch('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer');
 });

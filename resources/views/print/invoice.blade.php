@@ -70,6 +70,18 @@
     <div class="line"></div>
     <div>Paid: @foreach ($inv->payments as $p){{ strtoupper($p->mode) }} {{ Money::str($p->amount) }}@if (! $loop->last), @endif @endforeach</div>
     @if ($inv->status === 'cancelled')<div class="c b">*** CANCELLED ***</div>@endif
+    @php
+        $earned = (int) $inv->loyaltyTransactions->where('type', 'earn')->sum('points');
+        $redeemed = - (int) $inv->loyaltyTransactions->where('type', 'redeem')->sum('points');
+    @endphp
+    @if ($inv->customer && ($earned || $redeemed))
+        <div class="line"></div>
+        <div>Loyalty points: @if ($redeemed)used {{ $redeemed }}, @endif @if ($earned)earned {{ $earned }}, @endif balance {{ $inv->customer->points_balance }}</div>
+    @endif
+    @if ($inv->feedback && ! $inv->feedback->submitted_at && $inv->status !== 'cancelled')
+        <div class="line"></div>
+        <div class="c">How was your meal? Tell us:<br>{{ $inv->feedback->url() }}</div>
+    @endif
     <div class="line"></div>
     <div class="c">{{ $r->bill_footer ?: 'Thank you! Visit again.' }}</div>
 </div>

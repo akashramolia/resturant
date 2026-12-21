@@ -17,3 +17,6 @@ Artisan::command('restaurant:expire-self-orders', function (SelfOrderService $se
     $this->info('Expired '.$selfOrders->expireStale().' customer orders.');
 })->purpose('Expire QR and kiosk orders that staff did not handle');
 Schedule::command('restaurant:expire-self-orders')->everyFiveMinutes();
+
+// Background jobs (SMS offers). Shared hosting has no long-running worker, so cron drains the queue each minute.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();

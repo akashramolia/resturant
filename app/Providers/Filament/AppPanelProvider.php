@@ -35,6 +35,7 @@ class AppPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups([
                 NavigationGroup::make('Service'),
+                NavigationGroup::make('Customers'),
                 NavigationGroup::make('Menu'),
                 NavigationGroup::make('Reports'),
                 NavigationGroup::make('Settings'),
