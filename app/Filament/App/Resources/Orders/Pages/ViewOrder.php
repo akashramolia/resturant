@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\App\Resources\Orders\Pages;
 
+use App\Domain\CustomerLoyalty;
 use App\Domain\DomainException;
 use App\Domain\OrderService;
 use App\Enums\OrderType;
@@ -11,6 +12,7 @@ use App\Enums\PaymentMode;
 use App\Filament\App\Resources\Orders\OrderResource;
 use App\Filament\App\Support\Staff;
 use App\Models\Coupon;
+use App\Models\Customer;
 use App\Models\DiningTable;
 use App\Models\Order;
 use App\Support\Money;
@@ -121,9 +123,12 @@ class ViewOrder extends ViewRecord
                     Placeholder::make('preview')->label('Bill')->content(fn (Get $get): HtmlString => $this->previewHtml($get)),
                     Grid::make(3)->schema([
                         TextInput::make('customer_name')->maxLength(120),
-                        TextInput::make('customer_phone')->tel()->maxLength(20),
+                        TextInput::make('customer_phone')->tel()->maxLength(20)->live(onBlur: true),
                         TextInput::make('customer_gstin')->label('Customer GSTIN')->length(15),
                     ]),
+                    Placeholder::make('loyalty_info')->label('Loyalty')
+                        ->visible(fn (): bool => Staff::restaurant()->loyalty_enabled)
+                        ->content(fn (Get $get): string => $this->loyaltyText($get('customer_phone'))),
                     Repeater::make('payments')->label('Payment')->columns(3)->minItems(1)->maxItems(4)->addActionLabel('Split payment')
                         ->schema([
                             Select::make('mode')->options(PaymentMode::options())->default(PaymentMode::Cash->value)->required(),
@@ -200,6 +205,22 @@ class ViewOrder extends ViewRecord
                     ->action(fn () => $this->attempt(fn () => $this->service()->cancelOrder($this->order()), 'Order cancelled')),
             ]),
         ];
+    }
+
+    private function loyaltyText(?string $phone): string
+    {
+        $normal = Customer::normalisePhone($phone);
+        if ($normal === null) {
+            return 'Enter the 10-digit mobile number to give or use loyalty points.';
+        }
+        $c = Customer::query()->where('phone', $normal)->first();
+        if (! $c) {
+            return 'New customer. Points start with this bill.';
+        }
+        $value = app(CustomerLoyalty::class)->redeemableValue(Staff::restaurant(), $c);
+
+        return $c->label().': '.$c->points_balance.' points, '.$c->visits.' visits. '
+            .(Money::of($value)->isPositive() ? 'Can pay up to '.Money::format($value).' with a "Loyalty points" payment.' : 'Not enough points to use yet.');
     }
 
     private function previewHtml(Get $get): HtmlString

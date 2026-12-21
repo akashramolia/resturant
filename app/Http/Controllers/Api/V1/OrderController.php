@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\OrderService;
 use App\Enums\OrderType;
+use App\Enums\PaymentMode;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -106,7 +107,7 @@ class OrderController extends Controller
             'customer_phone' => ['nullable', 'string', 'max:20'],
             'customer_gstin' => ['nullable', 'string', 'size:15'],
             'payments' => ['nullable', 'array', 'max:5'],
-            'payments.*.mode' => ['required', 'string', 'in:cash,upi,card,other'],
+            'payments.*.mode' => ['required', 'string', Rule::enum(PaymentMode::class)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:60'],
         ]);

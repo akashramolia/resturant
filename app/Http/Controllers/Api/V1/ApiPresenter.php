@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\CustomerLoyalty;
 use App\Models\Coupon;
+use App\Models\Customer;
 use App\Models\DiningTable;
 use App\Models\Invoice;
 use App\Models\Kot;
@@ -35,6 +37,24 @@ final class ApiPresenter
             'city' => $r->city, 'state' => $r->state, 'prices_include_gst' => $r->prices_include_gst,
             'default_gst_rate' => Money::str($r->default_gst_rate), 'service_charge_percent' => Money::str($r->service_charge_percent),
             'bill_footer' => $r->bill_footer,
+            'loyalty' => [
+                'enabled' => $r->loyalty_enabled, 'points_per_100' => Money::str($r->loyalty_points_per_100),
+                'point_value' => Money::str($r->loyalty_point_value), 'min_redeem' => $r->loyalty_min_redeem,
+            ],
+            'feedback_enabled' => $r->feedback_enabled,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function customer(Customer $c, Restaurant $r): array
+    {
+        return [
+            'id' => $c->id, 'phone' => $c->phone, 'name' => $c->name, 'email' => $c->email,
+            'birthday' => $c->birthday?->toDateString(), 'anniversary' => $c->anniversary?->toDateString(),
+            'notes' => $c->notes, 'sms_opt_in' => $c->sms_opt_in, 'visits' => $c->visits,
+            'total_spent' => Money::str($c->total_spent), 'points_balance' => $c->points_balance,
+            'redeemable_value' => app(CustomerLoyalty::class)->redeemableValue($r, $c),
+            'last_visit_at' => $c->last_visit_at?->toIso8601String(),
         ];
     }
 
@@ -117,7 +137,7 @@ final class ApiPresenter
     /** @return array<string, mixed> */
     public static function invoice(Invoice $inv): array
     {
-        $inv->loadMissing(['payments', 'order.diningTable', 'order.activeItems']);
+        $inv->loadMissing(['payments', 'order.diningTable', 'order.activeItems', 'customer', 'feedback', 'loyaltyTransactions']);
 
         return [
             'id' => $inv->id, 'number' => $inv->number, 'date' => $inv->invoice_date->toIso8601String(), 'status' => $inv->status,
@@ -131,6 +151,13 @@ final class ApiPresenter
             'payments' => $inv->payments->map(fn ($p) => ['mode' => $p->mode, 'amount' => Money::str($p->amount), 'reference' => $p->reference])->all(),
             'items' => $inv->order->activeItems->map(fn (OrderItem $i) => self::item($i))->values()->all(),
             'print_url' => URL::temporarySignedRoute('invoice.print', now()->addDays(7), ['invoice' => $inv->id]),
+            'customer' => $inv->customer ? ['id' => $inv->customer->id, 'name' => $inv->customer->name, 'phone' => $inv->customer->phone] : null,
+            'loyalty' => $inv->customer ? [
+                'earned' => (int) $inv->loyaltyTransactions->where('type', 'earn')->sum('points'),
+                'redeemed' => -(int) $inv->loyaltyTransactions->where('type', 'redeem')->sum('points'),
+                'balance' => $inv->customer->points_balance,
+            ] : null,
+            'feedback_url' => $inv->feedback?->url(),
         ];
     }
 
