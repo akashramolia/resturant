@@ -20,6 +20,8 @@ use App\Models\SmsMessage;
 use App\Sms\SmsSender;
 use App\Support\CurrentRestaurant;
 use Filament\Facades\Filament;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Feature\FailingSmsSender;
@@ -271,4 +273,12 @@ it('keeps customer screens from waiters', function () {
     foreach (['/app/customers', '/app/feedback', '/app/sms-campaigns', '/app/loyalty-settings'] as $url) {
         $this->get($url)->assertForbidden();
     }
+});
+
+it('drains the job queue inside the scheduler, without starting a process', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($e) => $e->description === 'drain-queue');
+
+    expect($event)->toBeInstanceOf(CallbackEvent::class)
+        ->and($event->expression)->toBe('* * * * *');
 });
