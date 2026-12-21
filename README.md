@@ -10,9 +10,9 @@ Laravel 13 + Filament 5, same setup as Aristo Billing & GST. Runs on Hostinger s
 |---|---|---|
 | Admin → Restaurants (`/resturant/admin`) | Add restaurant + owner login, plan, suspend / activate, staff logins, usage | – |
 | Menu | Categories, items, veg / non-veg / egg, price, GST %, HSN, in stock toggle | `GET /menu`, `PATCH /menu/items/{id}/availability` |
-| Tables & orders | Live table board, dine-in / takeaway / delivery orders, add items | `GET /tables`, `GET/POST /orders`, `POST /orders/{id}/items` |
+| Tables & orders | Live table board, dine-in / takeaway / delivery orders, add items, merge tables, move to another table | `GET /tables`, `GET/POST /orders`, `POST /orders/{id}/items`, `POST /orders/{id}/merge` (`order_ids`), `POST /orders/{id}/move` (`dining_table_id`) |
 | Kitchen (KOT) | Send to kitchen, printable KOT, kitchen screen (start / ready / served) | `POST /orders/{id}/kot`, `GET /kitchen/kots`, status endpoints |
-| GST billing | Discount (% or ₹), service charge, CGST + SGST per rate, round off, cash / UPI / card / split, printable 80 mm bill, cancel bill | `POST /orders/{id}/preview-bill`, `POST /orders/{id}/bill`, `GET /invoices` |
+| GST billing | Discount (% or ₹), coupon codes (flat or %, cap, minimum bill, dates, usage limit; owner/manager set them in Settings → Coupons), service charge, CGST + SGST per rate, round off, cash / UPI / card / split, printable 80 mm bill, cancel bill | `POST /orders/{id}/preview-bill`, `POST /orders/{id}/bill` (both take `coupon_code`), `GET /coupons`, `GET /invoices` |
 | Reports | Sales, bills, average bill, payment modes, GST summary, item-wise, by type, by hour | `GET /reports/summary` |
 | Staff & roles | Owner, manager, cashier, waiter, kitchen | Same roles enforced in the API |
 

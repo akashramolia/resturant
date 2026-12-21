@@ -22,7 +22,7 @@ class OrderController extends Controller
     {
         $status = $request->query('status', Order::STATUS_OPEN);
         $q = Order::query()->with(['diningTable', 'activeItems', 'invoice'])->latest('id');
-        if (in_array($status, [Order::STATUS_OPEN, Order::STATUS_BILLED, Order::STATUS_CANCELLED], true)) {
+        if (in_array($status, [Order::STATUS_OPEN, Order::STATUS_BILLED, Order::STATUS_CANCELLED, Order::STATUS_MERGED], true)) {
             $q->where('status', $status);
         }
         if ($status !== Order::STATUS_OPEN) {
@@ -129,6 +129,28 @@ class OrderController extends Controller
         return response()->json(['data' => ApiPresenter::order($order->refresh())]);
     }
 
+    /** Merges other open orders (tables) into this one. Body: {"order_ids": [12, 15]}. */
+    public function merge(Request $request, Order $order): JsonResponse
+    {
+        $user = $this->staff($request);
+        abort_unless($user->canTakeOrders(), 403, 'Your role cannot change orders.');
+        $data = $request->validate(['order_ids' => ['required', 'array', 'min:1', 'max:20'], 'order_ids.*' => ['required', 'integer']]);
+        $merged = $this->orders->mergeOrders($order, array_values(array_map('intval', $data['order_ids'])));
+
+        return response()->json(['data' => ApiPresenter::order($merged)]);
+    }
+
+    /** Moves an open dine-in order to a free table. Body: {"dining_table_id": 7}. */
+    public function move(Request $request, Order $order): JsonResponse
+    {
+        $user = $this->staff($request);
+        abort_unless($user->canTakeOrders(), 403, 'Your role cannot change orders.');
+        $data = $request->validate(['dining_table_id' => ['required', 'integer']]);
+        $moved = $this->orders->moveTable($order, (int) $data['dining_table_id']);
+
+        return response()->json(['data' => ApiPresenter::order($moved->load('diningTable'))]);
+    }
+
     private function staff(Request $request): User
     {
         /** @var User $user */
@@ -155,6 +177,7 @@ class OrderController extends Controller
             'discount_type' => ['nullable', 'in:percent,amount'],
             'discount_value' => ['nullable', 'numeric', 'min:0'],
             'service_charge' => ['nullable', 'boolean'],
+            'coupon_code' => ['nullable', 'string', 'max:30'],
         ];
     }
 

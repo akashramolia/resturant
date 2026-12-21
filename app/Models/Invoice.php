@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurant;
+<<<<<<< HEAD
 use App\Observers\InvoiceInventoryObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+=======
+use App\Support\Money;
+>>>>>>> 65614ee (Add coupon codes on bills, merge tables and move table (v2))
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,7 +26,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'restaurant_id', 'order_id', 'number', 'fy', 'seq', 'invoice_date', 'customer_name', 'customer_phone', 'customer_gstin',
-        'prices_include_gst', 'item_total', 'discount_type', 'discount_value', 'discount_amount', 'service_charge_percent',
+        'prices_include_gst', 'item_total', 'discount_type', 'discount_value', 'discount_amount', 'coupon_id', 'coupon_code', 'coupon_discount', 'service_charge_percent',
         'service_charge', 'taxable_value', 'cgst', 'sgst', 'round_off', 'grand_total', 'tax_breakup', 'status', 'created_by',
     ];
 
@@ -35,6 +39,7 @@ class Invoice extends Model
             'item_total' => 'decimal:2',
             'discount_value' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'coupon_discount' => 'decimal:2',
             'service_charge_percent' => 'decimal:2',
             'service_charge' => 'decimal:2',
             'taxable_value' => 'decimal:2',
@@ -49,6 +54,18 @@ class Invoice extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /** @return BelongsTo<Coupon, $this> */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    /** Discount typed in by staff, without the coupon. */
+    public function manualDiscount(): string
+    {
+        return Money::str(Money::of($this->discount_amount)->minus(Money::of($this->coupon_discount)));
     }
 
     /** @return HasMany<InvoicePayment, $this> */

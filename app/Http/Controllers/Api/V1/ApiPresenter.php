@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Models\Coupon;
 use App\Models\DiningTable;
 use App\Models\Invoice;
 use App\Models\Kot;
@@ -77,7 +78,7 @@ final class ApiPresenter
         $out = [
             'id' => $o->id, 'number' => $o->number, 'date' => $o->order_date->toDateString(), 'type' => $o->type?->value,
             'table' => $o->diningTable ? ['id' => $o->diningTable->id, 'name' => $o->diningTable->name] : null,
-            'status' => $o->status, 'customer_name' => $o->customer_name, 'customer_phone' => $o->customer_phone,
+            'status' => $o->status, 'merged_into_order_id' => $o->merged_into_order_id, 'customer_name' => $o->customer_name, 'customer_phone' => $o->customer_phone,
             'guests' => $o->guests, 'notes' => $o->notes, 'item_total' => (string) $o->itemTotal(),
             'item_count' => $o->activeItems->count(),
             'unsent_count' => $o->activeItems->where('status.value', 'new')->count(),
@@ -88,6 +89,17 @@ final class ApiPresenter
         }
 
         return $out;
+    }
+
+    /** @return array<string, mixed> */
+    public static function coupon(Coupon $c): array
+    {
+        return [
+            'id' => $c->id, 'code' => $c->code, 'description' => $c->description, 'summary' => $c->summary(),
+            'type' => $c->type, 'value' => Money::str($c->value),
+            'max_discount' => $c->max_discount !== null ? Money::str($c->max_discount) : null,
+            'min_bill' => Money::str($c->min_bill), 'valid_until' => $c->valid_until?->toDateString(),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -112,6 +124,7 @@ final class ApiPresenter
             'order' => ['id' => $inv->order->id, 'number' => $inv->order->number, 'type' => $inv->order->type?->value, 'table' => $inv->order->diningTable?->name],
             'customer_name' => $inv->customer_name, 'customer_phone' => $inv->customer_phone, 'customer_gstin' => $inv->customer_gstin,
             'item_total' => Money::str($inv->item_total), 'discount_amount' => Money::str($inv->discount_amount),
+            'coupon_code' => $inv->coupon_code, 'coupon_discount' => Money::str($inv->coupon_discount),
             'service_charge' => Money::str($inv->service_charge), 'taxable_value' => Money::str($inv->taxable_value),
             'cgst' => Money::str($inv->cgst), 'sgst' => Money::str($inv->sgst), 'round_off' => Money::str($inv->round_off),
             'grand_total' => Money::str($inv->grand_total), 'tax_breakup' => $inv->tax_breakup ?? [],

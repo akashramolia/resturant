@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
+<<<<<<< HEAD
 use App\Http\Controllers\Api\V1\InventoryController;
+=======
+use App\Http\Controllers\Api\V1\CouponController;
+>>>>>>> 65614ee (Add coupon codes on bills, merge tables and move table (v2))
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
 use App\Http\Controllers\Api\V1\MenuController;
@@ -41,6 +45,10 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::post('orders/{order}/preview-bill', [OrderController::class, 'preview'])->whereNumber('order');
     Route::post('orders/{order}/bill', [OrderController::class, 'bill'])->whereNumber('order');
     Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order');
+    Route::post('orders/{order}/merge', [OrderController::class, 'merge'])->whereNumber('order');
+    Route::post('orders/{order}/move', [OrderController::class, 'move'])->whereNumber('order');
+
+    Route::get('coupons', [CouponController::class, 'index']);
 
     Route::get('self-orders', [SelfOrderController::class, 'index']);
     Route::post('self-orders/{selfOrder}/accept', [SelfOrderController::class, 'accept'])->whereNumber('selfOrder');
