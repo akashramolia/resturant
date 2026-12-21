@@ -66,8 +66,9 @@ it('refuses coupons that cannot be used', function (array $attrs, string $code) 
     expect(Invoice::query()->withoutGlobalScopes()->count())->toBe(0);
 })->with([
     'switched off' => [['is_active' => false], 'COUPON_INACTIVE'],
-    'expired' => [['valid_until' => now()->subDay()->toDateString()], 'COUPON_EXPIRED'],
-    'not started' => [['valid_from' => now()->addDay()->toDateString()], 'COUPON_NOT_STARTED'],
+    // Closures, so the dates use the app's time zone at run time (datasets load before the app boots).
+    'expired' => [fn () => ['valid_until' => now()->subDay()->toDateString()], 'COUPON_EXPIRED'],
+    'not started' => [fn () => ['valid_from' => now()->addDay()->toDateString()], 'COUPON_NOT_STARTED'],
     'bill too small' => [['min_bill' => '500'], 'COUPON_MIN_BILL'],
 ]);
 
