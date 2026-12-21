@@ -15,6 +15,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
+use App\Models\SelfOrder;
 use App\Models\User;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
@@ -350,6 +351,8 @@ final class OrderService
             }
             OrderItem::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
             Kot::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
+            // QR orders that fed the merged tables now point at the order that took their items.
+            SelfOrder::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
             $first = $sources->first();
             $target->update([
                 'guests' => $guests,
