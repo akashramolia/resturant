@@ -7,6 +7,7 @@ namespace App\Domain;
 use App\Enums\ItemStatus;
 use App\Enums\OrderType;
 use App\Enums\PaymentMode;
+use App\Models\Coupon;
 use App\Models\DiningTable;
 use App\Models\Invoice;
 use App\Models\Kot;
@@ -14,6 +15,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
+use App\Models\SelfOrder;
 use App\Models\User;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 /** Orders, KOTs and billing. Web panel and API both call this class. */
 final class OrderService
 {
-    public function __construct(private readonly BillCalculator $calculator) {}
+    public function __construct(private readonly BillCalculator $calculator, private readonly CouponService $coupons) {}
 
     /**
      * @param  array{type?: string, dining_table_id?: int|null, customer_name?: string|null, customer_phone?: string|null, guests?: int|null, notes?: string|null}  $data
@@ -184,10 +186,19 @@ final class OrderService
     }
 
     /**
-     * @param  array{discount_type?: string|null, discount_value?: string|int|float|null, service_charge?: bool|null}  $options
-     * @return array{item_total: string, discount_amount: string, service_charge: string, taxable_value: string, cgst: string, sgst: string, round_off: string, grand_total: string, tax_breakup: list<array{rate: string, taxable: string, cgst: string, sgst: string}>, service_charge_percent: string}
+     * @param  array{discount_type?: string|null, discount_value?: string|int|float|null, service_charge?: bool|null, coupon_code?: string|null}  $options
+     * @return array{item_total: string, discount_amount: string, coupon_discount: string, service_charge: string, taxable_value: string, cgst: string, sgst: string, round_off: string, grand_total: string, tax_breakup: list<array{rate: string, taxable: string, cgst: string, sgst: string}>, service_charge_percent: string, coupon_code: string|null, bill_discount: string}
      */
     public function preview(Order $order, array $options = []): array
+    {
+        return $this->totals($order, $options)[0];
+    }
+
+    /**
+     * @param  array{discount_type?: string|null, discount_value?: string|int|float|null, service_charge?: bool|null, coupon_code?: string|null}  $options
+     * @return array{0: array{item_total: string, discount_amount: string, coupon_discount: string, service_charge: string, taxable_value: string, cgst: string, sgst: string, round_off: string, grand_total: string, tax_breakup: list<array{rate: string, taxable: string, cgst: string, sgst: string}>, service_charge_percent: string, coupon_code: string|null, bill_discount: string}, 1: Coupon|null}
+     */
+    private function totals(Order $order, array $options): array
     {
         $restaurant = $order->restaurant()->firstOrFail();
         $lines = $order->activeItems()->get()->map(fn (OrderItem $i): array => [
@@ -196,6 +207,11 @@ final class OrderService
         if ($lines === []) {
             throw new DomainException('Add at least one item before billing.', 'NO_ITEMS');
         }
+        $itemTotal = BigDecimal::zero();
+        foreach ($lines as $l) {
+            $itemTotal = $itemTotal->plus(Money::round2(Money::of($l['price'])->multipliedBy(Money::of($l['quantity']))));
+        }
+        $coupon = $this->coupons->resolve($options['coupon_code'] ?? null, $itemTotal);
         $scPercent = ($options['service_charge'] ?? true) ? (string) $restaurant->service_charge_percent : '0';
         $type = $options['discount_type'] ?? null;
         $type = in_array($type, ['percent', 'amount'], true) ? $type : null;
@@ -206,16 +222,19 @@ final class OrderService
             $type ? (string) ($options['discount_value'] ?? '0') : '0',
             $scPercent,
             (string) $restaurant->default_gst_rate,
+            $coupon ? CouponService::terms($coupon) : null,
         );
         $totals['service_charge_percent'] = (string) Money::round2(Money::of($scPercent));
+        $totals['coupon_code'] = $coupon?->code;
+        $totals['bill_discount'] = Money::str(Money::of($totals['discount_amount'])->minus(Money::of($totals['coupon_discount'])));
 
-        return $totals;
+        return [$totals, $coupon];
     }
 
     /**
      * Generates the GST invoice for an open order and closes it.
      *
-     * @param  array{discount_type?: string|null, discount_value?: string|int|float|null, service_charge?: bool|null, customer_name?: string|null, customer_phone?: string|null, customer_gstin?: string|null}  $options
+     * @param  array{discount_type?: string|null, discount_value?: string|int|float|null, service_charge?: bool|null, coupon_code?: string|null, customer_name?: string|null, customer_phone?: string|null, customer_gstin?: string|null}  $options
      * @param  list<array{mode: string, amount?: string|int|float|null, reference?: string|null}>  $payments  empty = full amount in cash
      */
     public function bill(Order $order, User $user, array $options = [], array $payments = []): Invoice
@@ -226,7 +245,8 @@ final class OrderService
             $restaurant = Restaurant::query()->whereKey($order->restaurant_id)->lockForUpdate()->firstOrFail();
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $this->assertOpen($order);
-            $t = $this->preview($order, $options);
+            // Coupon limits are checked again here, under the restaurant lock, so two tills cannot overuse one code.
+            [$t, $coupon] = $this->totals($order, $options);
             $grand = Money::of($t['grand_total']);
 
             if ($payments === []) {
@@ -264,6 +284,9 @@ final class OrderService
                 'discount_type' => $type,
                 'discount_value' => $type ? Money::str($options['discount_value'] ?? '0') : '0',
                 'discount_amount' => $t['discount_amount'],
+                'coupon_id' => $coupon?->id,
+                'coupon_code' => $coupon?->code,
+                'coupon_discount' => $t['coupon_discount'],
                 'service_charge_percent' => $t['service_charge_percent'],
                 'service_charge' => $t['service_charge'],
                 'taxable_value' => $t['taxable_value'],
@@ -290,6 +313,84 @@ final class OrderService
             $order->update(['status' => Order::STATUS_BILLED, 'closed_at' => now()]);
 
             return $invoice->refresh();
+        });
+    }
+
+    /**
+     * Merges other open orders (usually other tables) into $target: their items and KOTs move to $target, and they are
+     * closed as "merged", which frees their tables. Bill $target as usual.
+     *
+     * @param  list<int>  $sourceIds
+     */
+    public function mergeOrders(Order $target, array $sourceIds): Order
+    {
+        $sourceIds = array_values(array_unique(array_map('intval', $sourceIds)));
+        $sourceIds = array_values(array_filter($sourceIds, fn (int $id): bool => $id !== $target->id));
+        if ($sourceIds === []) {
+            throw new DomainException('Choose at least one other table to merge.', 'NOTHING_TO_MERGE');
+        }
+
+        return DB::transaction(function () use ($target, $sourceIds): Order {
+            Restaurant::query()->whereKey($target->restaurant_id)->lockForUpdate()->first();
+            $target = Order::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $this->assertOpen($target);
+            $sources = Order::query()->whereIn('id', $sourceIds)->with('diningTable')->lockForUpdate()->get();
+            if ($sources->count() !== count($sourceIds)) {
+                throw new DomainException('One of those orders does not exist.', 'ORDER_NOT_FOUND');
+            }
+            $guests = $target->guests;
+            $notes = [];
+            foreach ($sources as $src) {
+                if (! $src->isOpen()) {
+                    throw new DomainException('Order '.$src->label().' is already closed.', 'ORDER_CLOSED');
+                }
+                if ($src->guests !== null) {
+                    $guests = (int) $guests + $src->guests;
+                }
+                $notes[] = $src->label();
+            }
+            OrderItem::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
+            Kot::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
+            // QR orders that fed the merged tables now point at the order that took their items.
+            SelfOrder::query()->whereIn('order_id', $sourceIds)->update(['order_id' => $target->id]);
+            $first = $sources->first();
+            $target->update([
+                'guests' => $guests,
+                'customer_name' => $target->customer_name ?? $first?->customer_name,
+                'customer_phone' => $target->customer_phone ?? $first?->customer_phone,
+                'notes' => trim(($target->notes ? $target->notes."\n" : '').'Merged: '.implode(', ', $notes)),
+            ]);
+            Order::query()->whereIn('id', $sourceIds)->update([
+                'status' => Order::STATUS_MERGED, 'merged_into_order_id' => $target->id, 'closed_at' => now(),
+            ]);
+
+            return $target->refresh();
+        });
+    }
+
+    /** Moves an open dine-in order to another free table. */
+    public function moveTable(Order $order, int $tableId): Order
+    {
+        return DB::transaction(function () use ($order, $tableId): Order {
+            Restaurant::query()->whereKey($order->restaurant_id)->lockForUpdate()->first();
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $this->assertOpen($order);
+            if ($order->type !== OrderType::DineIn) {
+                throw new DomainException('Only dine-in orders sit at a table.', 'NOT_DINE_IN');
+            }
+            if ($order->dining_table_id === $tableId) {
+                throw new DomainException('The order is already at that table.', 'SAME_TABLE');
+            }
+            $table = DiningTable::query()->where('is_active', true)->find($tableId);
+            if (! $table) {
+                throw new DomainException('That table does not exist.', 'TABLE_NOT_FOUND');
+            }
+            if (Order::query()->where('dining_table_id', $tableId)->where('status', Order::STATUS_OPEN)->exists()) {
+                throw new DomainException('Table '.$table->name.' already has an open order. Merge the tables instead.', 'TABLE_BUSY');
+            }
+            $order->update(['dining_table_id' => $table->id]);
+
+            return $order->refresh();
         });
     }
 

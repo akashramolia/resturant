@@ -59,3 +59,48 @@ it('names the Indian financial year', function () {
         ->and(OrderService::financialYear(CarbonImmutable::parse('2027-03-31')))->toBe('2026-27')
         ->and(OrderService::financialYear(CarbonImmutable::parse('2027-04-01')))->toBe('2027-28');
 });
+
+it('applies a percent coupon like a bill discount (known answer)', function () {
+    $t = (new BillCalculator)->calculate([
+        ['price' => '200', 'quantity' => '2', 'gst_rate' => '5'],
+        ['price' => '150', 'quantity' => '1', 'gst_rate' => '5'],
+    ], coupon: ['type' => 'percent', 'value' => '10']);
+
+    expect($t['coupon_discount'])->toBe('55.00')
+        ->and($t['discount_amount'])->toBe('55.00')
+        ->and($t['taxable_value'])->toBe('495.00')
+        ->and($t['grand_total'])->toBe('520.00');
+});
+
+it('caps a percent coupon at its maximum discount', function () {
+    $t = (new BillCalculator)->calculate([['price' => '550', 'quantity' => '1', 'gst_rate' => '5']], coupon: ['type' => 'percent', 'value' => '20', 'max_discount' => '50']);
+
+    expect($t['coupon_discount'])->toBe('50.00')->and($t['taxable_value'])->toBe('500.00')->and($t['grand_total'])->toBe('525.00');
+});
+
+it('takes a flat coupon after the bill discount and charges GST on what is left', function () {
+    $t = (new BillCalculator)->calculate([
+        ['price' => '200', 'quantity' => '2', 'gst_rate' => '5'],
+        ['price' => '150', 'quantity' => '1', 'gst_rate' => '5'],
+    ], false, 'percent', '10', coupon: ['type' => 'flat', 'value' => '100']);
+
+    // 550 - 55 (10%) - 100 (coupon) = 395 taxable; 5% GST = 19.75; 414.75 rounds to 415.
+    expect($t['discount_amount'])->toBe('155.00')
+        ->and($t['coupon_discount'])->toBe('100.00')
+        ->and($t['taxable_value'])->toBe('395.00')
+        ->and($t['cgst'])->toBe('9.88')
+        ->and($t['sgst'])->toBe('9.87')
+        ->and($t['grand_total'])->toBe('415.00');
+});
+
+it('never lets a flat coupon take more than the bill', function () {
+    $t = (new BillCalculator)->calculate([['price' => '80', 'quantity' => '1', 'gst_rate' => '5']], coupon: ['type' => 'flat', 'value' => '100']);
+
+    expect($t['coupon_discount'])->toBe('80.00')->and($t['taxable_value'])->toBe('0.00')->and($t['grand_total'])->toBe('0.00');
+});
+
+it('backs GST out of inclusive prices after a coupon', function () {
+    $t = (new BillCalculator)->calculate([['price' => '210', 'quantity' => '1', 'gst_rate' => '5']], true, coupon: ['type' => 'flat', 'value' => '105']);
+
+    expect($t['taxable_value'])->toBe('100.00')->and($t['cgst'])->toBe('2.50')->and($t['grand_total'])->toBe('105.00');
+});

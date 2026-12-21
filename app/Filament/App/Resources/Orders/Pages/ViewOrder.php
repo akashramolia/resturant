@@ -6,9 +6,12 @@ namespace App\Filament\App\Resources\Orders\Pages;
 
 use App\Domain\DomainException;
 use App\Domain\OrderService;
+use App\Enums\OrderType;
 use App\Enums\PaymentMode;
 use App\Filament\App\Resources\Orders\OrderResource;
 use App\Filament\App\Support\Staff;
+use App\Models\Coupon;
+use App\Models\DiningTable;
 use App\Models\Order;
 use App\Support\Money;
 use Filament\Actions\Action;
@@ -110,6 +113,8 @@ class ViewOrder extends ViewRecord
                         Select::make('discount_type')->label('Discount')->options(['percent' => 'Percent %', 'amount' => 'Amount ₹'])->placeholder('No discount')->live(),
                         TextInput::make('discount_value')->label('Discount value')->numeric()->minValue(0)->live(debounce: 500)
                             ->visible(fn (Get $get): bool => filled($get('discount_type'))),
+                        TextInput::make('coupon_code')->label('Coupon code')->maxLength(30)->live(debounce: 600)
+                            ->datalist(fn (): array => Coupon::query()->where('is_active', true)->orderBy('code')->limit(50)->pluck('code')->all()),
                         Toggle::make('service_charge')->label('Service charge ('.rtrim(rtrim((string) Staff::restaurant()->service_charge_percent, '0'), '.').'%)')->live()
                             ->visible(fn (): bool => (float) Staff::restaurant()->service_charge_percent > 0),
                     ]),
@@ -154,7 +159,41 @@ class ViewOrder extends ViewRecord
                 ->url(fn (): ?string => $this->order()->invoice ? URL::temporarySignedRoute('invoice.print', now()->addDays(7), ['invoice' => $this->order()->invoice->id]) : null)
                 ->openUrlInNewTab(),
 
+            Action::make('mergedInto')->label('Open merged order')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
+                ->visible(fn (): bool => $this->order()->merged_into_order_id !== null)
+                ->url(fn (): ?string => $this->order()->merged_into_order_id ? OrderResource::getUrl('view', ['record' => $this->order()->merged_into_order_id]) : null),
+
             ActionGroup::make([
+                Action::make('mergeTables')->label('Merge tables')->icon(Heroicon::OutlinedArrowsPointingIn)
+                    ->visible(fn (): bool => $open() && Staff::canTakeOrders())
+                    ->modalDescription('Items and KOTs from the chosen orders move to this order, and their tables become free. You then make one bill here.')
+                    ->modalSubmitActionLabel('Merge')
+                    ->schema([
+                        Select::make('order_ids')->label('Merge these open orders into this one')->multiple()->required()
+                            ->options(fn (): array => Order::query()->where('status', Order::STATUS_OPEN)->whereKeyNot($this->order()->id)
+                                ->with(['diningTable', 'activeItems'])->orderBy('id')->get()
+                                ->mapWithKeys(fn (Order $o): array => [$o->id => $o->label().' · '.Money::format($o->itemTotal())])->all()),
+                    ])
+                    ->action(function (array $data): void {
+                        $this->attempt(function () use ($data): void {
+                            $this->service()->mergeOrders($this->order(), array_values(array_map('intval', (array) ($data['order_ids'] ?? []))));
+                        }, 'Tables merged');
+                        $this->getRecord()->refresh();
+                    }),
+                Action::make('moveTable')->label('Move to another table')->icon(Heroicon::OutlinedArrowsRightLeft)
+                    ->visible(fn (): bool => $open() && Staff::canTakeOrders() && $this->order()->type === OrderType::DineIn)
+                    ->modalSubmitActionLabel('Move')
+                    ->schema([
+                        Select::make('dining_table_id')->label('Free table')->required()
+                            ->options(fn (): array => DiningTable::query()->where('is_active', true)->whereDoesntHave('openOrder')
+                                ->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                    ])
+                    ->action(function (array $data): void {
+                        $this->attempt(function () use ($data): void {
+                            $this->service()->moveTable($this->order(), (int) $data['dining_table_id']);
+                        }, 'Order moved');
+                        $this->getRecord()->refresh();
+                    }),
                 Action::make('cancelOrder')->label('Cancel order')->icon(Heroicon::OutlinedXCircle)->color('danger')
                     ->visible(fn (): bool => $open() && Staff::canBill())
                     ->requiresConfirmation()->modalDescription('All items are cancelled and the table is freed. This cannot be undone.')
@@ -170,14 +209,18 @@ class ViewOrder extends ViewRecord
                 'discount_type' => $get('discount_type'),
                 'discount_value' => filled($get('discount_value')) ? (string) $get('discount_value') : '0',
                 'service_charge' => (bool) $get('service_charge'),
+                'coupon_code' => $get('coupon_code'),
             ]);
         } catch (DomainException $e) {
             return new HtmlString('<span style="color:#dc2626">'.e($e->getMessage()).'</span>');
         }
         $row = fn (string $l, string $v, bool $b = false): string => '<tr><td style="padding:2px 12px 2px 0">'.($b ? '<b>'.e($l).'</b>' : e($l)).'</td><td style="text-align:right">'.($b ? '<b>'.e($v).'</b>' : e($v)).'</td></tr>';
         $html = '<table style="min-width:280px">'.$row('Item total', Money::format($t['item_total']));
-        if (Money::of($t['discount_amount'])->isPositive()) {
-            $html .= $row('Discount', '-'.Money::format($t['discount_amount']));
+        if (Money::of($t['bill_discount'])->isPositive()) {
+            $html .= $row('Discount', '-'.Money::format($t['bill_discount']));
+        }
+        if (Money::of($t['coupon_discount'])->isPositive()) {
+            $html .= $row('Coupon '.$t['coupon_code'], '-'.Money::format($t['coupon_discount']));
         }
         if (Money::of($t['service_charge'])->isPositive()) {
             $html .= $row('Service charge', Money::format($t['service_charge']));

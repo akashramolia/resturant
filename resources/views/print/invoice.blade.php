@@ -55,7 +55,8 @@
     <div class="line"></div>
     <table>
         <tr><td>Item total{{ $inv->prices_include_gst ? ' (incl. GST)' : '' }}</td><td class="r">{{ Money::str($inv->item_total) }}</td></tr>
-        @if ((float) $inv->discount_amount > 0)<tr><td>Discount{{ $inv->discount_type === 'percent' ? ' ('.rtrim(rtrim((string) $inv->discount_value, '0'), '.').'%)' : '' }}</td><td class="r">-{{ Money::str($inv->discount_amount) }}</td></tr>@endif
+        @if ((float) $inv->manualDiscount() > 0)<tr><td>Discount{{ $inv->discount_type === 'percent' ? ' ('.rtrim(rtrim((string) $inv->discount_value, '0'), '.').'%)' : '' }}</td><td class="r">-{{ $inv->manualDiscount() }}</td></tr>@endif
+        @if ((float) $inv->coupon_discount > 0)<tr><td>Coupon {{ $inv->coupon_code }}</td><td class="r">-{{ Money::str($inv->coupon_discount) }}</td></tr>@endif
         @if ((float) $inv->service_charge > 0)<tr><td>Service charge ({{ rtrim(rtrim((string) $inv->service_charge_percent, '0'), '.') }}%)</td><td class="r">{{ Money::str($inv->service_charge) }}</td></tr>@endif
         <tr><td>Taxable value</td><td class="r">{{ Money::str($inv->taxable_value) }}</td></tr>
         @foreach ((array) $inv->tax_breakup as $t)
