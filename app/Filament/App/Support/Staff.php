@@ -6,6 +6,7 @@ namespace App\Filament\App\Support;
 
 use App\Models\Restaurant;
 use App\Models\User;
+use App\Support\CurrentRestaurant;
 
 /** Who is signed in to the restaurant panel. */
 final class Staff
@@ -17,9 +18,15 @@ final class Staff
         return $u instanceof User ? $u : null;
     }
 
+    /** The outlet being worked in: the user's own restaurant, or the chain outlet they switched to. */
     public static function restaurant(): Restaurant
     {
-        return Restaurant::query()->findOrFail(self::user()?->restaurant_id);
+        return Restaurant::query()->findOrFail(self::restaurantId());
+    }
+
+    public static function restaurantId(): ?int
+    {
+        return app(CurrentRestaurant::class)->id();
     }
 
     public static function canManage(): bool

@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Support\CurrentRestaurant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,7 @@ class OrderController extends Controller
             'send_to_kitchen' => ['nullable', 'boolean'],
             ...$this->itemRules(false),
         ]);
-        $order = $this->orders->create($user->restaurant()->firstOrFail(), $user, $data, $this->items($data), (bool) ($data['send_to_kitchen'] ?? false));
+        $order = $this->orders->create(app(CurrentRestaurant::class)->get() ?? abort(403), $user, $data, $this->items($data), (bool) ($data['send_to_kitchen'] ?? false));
 
         return response()->json(['data' => ApiPresenter::order($order)], 201);
     }

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\CurrentRestaurant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -43,7 +44,7 @@ class AuthController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['user' => ApiPresenter::user($user), 'restaurant' => ApiPresenter::restaurant($user->restaurant()->firstOrFail())]);
+        return response()->json(['user' => ApiPresenter::user($user), 'restaurant' => ApiPresenter::restaurant(app(CurrentRestaurant::class)->get() ?? $user->restaurant()->firstOrFail())]);
     }
 
     public function logout(Request $request): JsonResponse

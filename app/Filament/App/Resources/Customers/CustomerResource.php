@@ -54,7 +54,7 @@ class CustomerResource extends Resource
                         $fail('Enter a 10-digit Indian mobile number.');
                     }
                 })
-                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id))
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId()))
                 ->disabled(fn (?Customer $record): bool => $record !== null),
             TextInput::make('name')->maxLength(120),
             TextInput::make('email')->email()->maxLength(150),

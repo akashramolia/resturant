@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
 use App\Support\CurrentRestaurant;
+use App\Support\Outlets;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
             'log', null, '' => new LogSmsSender,
             default => throw new InvalidArgumentException('Unknown SMS_DRIVER "'.config('sms.driver').'".'),
         });
+        $this->app->scoped(Outlets::class);
     }
 
     public function boot(): void

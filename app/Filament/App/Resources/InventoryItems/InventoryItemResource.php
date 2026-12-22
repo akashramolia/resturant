@@ -50,7 +50,7 @@ class InventoryItemResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(120)->placeholder('e.g. Dosa batter')
-                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id)),
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId())),
             Select::make('unit')->options(InventoryItem::UNITS)->default('kg')->required()
                 ->helperText('Recipes and purchases use this unit.'),
             TextInput::make('opening_stock')->label('Stock in hand now')->numeric()->minValue(0)->default(0)
