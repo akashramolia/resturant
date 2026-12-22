@@ -240,16 +240,26 @@ it('lets the platform admin set up a chain', function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->get('/admin/chains')->assertOk();
 
+    // A restaurant already in another chain is not offered.
+    Livewire::test(CreateChain::class)
+        ->fillForm(['name' => 'Spice', 'outlet_ids' => [(string) $taken['restaurant']->id]])
+        ->call('create')
+        ->assertHasFormErrors(['outlet_ids.0']);
+
     Livewire::test(CreateChain::class)
         ->fillForm([
             'name' => 'Spice',
-            'outlet_ids' => [(string) $a['restaurant']->id, (string) $b['restaurant']->id, (string) $taken['restaurant']->id],
+            'outlet_ids' => [(string) $a['restaurant']->id, (string) $b['restaurant']->id],
         ])
-        ->fillForm(['user_ids' => [(string) $a['owner']->id, (string) $taken['owner']->id]])
+        ->fillForm(['user_ids' => [(string) $a['owner']->id]])
         ->call('create')
         ->assertHasNoFormErrors();
 
     $chain = Chain::query()->where('name', 'Spice')->firstOrFail();
+
+    // The sync itself never moves another chain's outlet or adds a login from outside the chain.
+    app(ChainMembers::class)->sync($chain, [$a['restaurant']->id, $b['restaurant']->id, $taken['restaurant']->id], [$a['owner']->id, $taken['owner']->id]);
+
     expect($a['restaurant']->refresh()->chain_id)->toBe($chain->id)
         ->and($b['restaurant']->refresh()->chain_id)->toBe($chain->id)
         ->and($taken['restaurant']->refresh()->chain_id)->toBe($other->id)
