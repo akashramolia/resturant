@@ -224,6 +224,12 @@ it('expires QR orders nobody handled', function () {
     expect(selfOrders()->value('status'))->toBe('expired');
 });
 
+it('schedules every job inside the scheduler process', function () {
+    $this->artisan('schedule:list')->expectsOutputToContain('expire-self-orders')->assertSuccessful();
+    $this->artisan('schedule:list')->expectsOutputToContain('prune-api-tokens')->assertSuccessful();
+    $this->artisan('schedule:list')->doesntExpectOutputToContain('artisan')->assertSuccessful();
+});
+
 it('shows QR orders in the panel and accepts them there', function () {
     $d = qrRestaurant();
     $this->postJson('/api/v1/public/tables/'.tableToken($d['tables'][0]).'/orders', ['items' => [['menu_item_id' => $d['items'][0]->id, 'quantity' => 2]]])
