@@ -16,7 +16,7 @@
 <x-filament-widgets::widget>
     <x-filament::section>
         <div style="display:flex; flex-wrap:wrap; gap:.75rem; align-items:center">
-            <div style="font-weight:600; margin-right:.5rem">{{ $u?->restaurant?->name }}</div>
+            <div style="font-weight:600; margin-right:.5rem">{{ app(\App\Support\CurrentRestaurant::class)->get()?->name ?? $u?->restaurant?->name }}</div>
             @foreach ($links as [$label, $url, $icon, $color])
                 <x-filament::button tag="a" :href="$url" :icon="$icon" :color="$color">{{ $label }}</x-filament::button>
             @endforeach

@@ -36,7 +36,7 @@ class DiningTableResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Table name / number')->required()->maxLength(40)
-                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id)),
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId())),
             TextInput::make('area')->maxLength(40)->placeholder('e.g. Ground floor, Terrace, AC hall'),
             TextInput::make('seats')->numeric()->minValue(1)->maxValue(50)->default(4),
             TextInput::make('sort')->label('Display order')->numeric()->default(0),

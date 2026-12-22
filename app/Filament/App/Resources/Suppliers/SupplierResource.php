@@ -37,7 +37,7 @@ class SupplierResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(120)
-                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id)),
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId())),
             TextInput::make('phone')->tel()->maxLength(20),
             TextInput::make('gstin')->label('GSTIN')->maxLength(15),
             TextInput::make('notes')->maxLength(255),

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChainController;
 use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\InventoryController;
@@ -78,4 +79,8 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::get('customers/lookup', [CustomerController::class, 'lookup']);
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
     Route::patch('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer');
+
+    // Multi-outlet chains. Send X-Outlet-Id on any call to work in another outlet of the chain.
+    Route::get('outlets', [ChainController::class, 'outlets']);
+    Route::get('chain/reports/summary', [ChainController::class, 'summary']);
 });

@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\LoyaltyTransaction;
+use App\Models\Restaurant;
 use App\Models\User;
+use App\Support\CurrentRestaurant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,7 +23,7 @@ class CustomerController extends Controller
         if ($search !== '') {
             $q->where(fn ($w) => $w->where('phone', 'like', '%'.preg_replace('/\D+/', '', $search).'%')->orWhere('name', 'like', '%'.$search.'%'));
         }
-        $restaurant = $this->user($request)->restaurant()->firstOrFail();
+        $restaurant = $this->restaurant();
 
         return response()->json(['data' => $q->limit(100)->get()->map(fn (Customer $c) => ApiPresenter::customer($c, $restaurant))->all()]);
     }
@@ -39,13 +41,13 @@ class CustomerController extends Controller
             return response()->json(['message' => 'New customer.', 'code' => 'NOT_FOUND', 'phone' => $phone], 404);
         }
 
-        return response()->json(['data' => ApiPresenter::customer($c, $this->user($request)->restaurant()->firstOrFail())]);
+        return response()->json(['data' => ApiPresenter::customer($c, $this->restaurant())]);
     }
 
     public function show(Request $request, Customer $customer): JsonResponse
     {
         $this->allow($request);
-        $out = ApiPresenter::customer($customer, $this->user($request)->restaurant()->firstOrFail());
+        $out = ApiPresenter::customer($customer, $this->restaurant());
         $out['history'] = $customer->loyaltyTransactions()->latest('id')->limit(50)->get()
             ->map(fn (LoyaltyTransaction $t) => [
                 'type' => $t->type, 'points' => $t->points, 'balance_after' => $t->balance_after,
@@ -68,7 +70,13 @@ class CustomerController extends Controller
         ]);
         $customer->update($data);
 
-        return response()->json(['data' => ApiPresenter::customer($customer->refresh(), $this->user($request)->restaurant()->firstOrFail())]);
+        return response()->json(['data' => ApiPresenter::customer($customer->refresh(), $this->restaurant())]);
+    }
+
+    /** The outlet being worked in (own restaurant, or a chain outlet from X-Outlet-Id). */
+    private function restaurant(): Restaurant
+    {
+        return app(CurrentRestaurant::class)->get() ?? abort(403);
     }
 
     private function user(Request $request): User

@@ -45,7 +45,7 @@ class CouponResource extends Resource
                     ->helperText('Letters and numbers. Saved in capitals.')
                     ->regex('/^[A-Za-z0-9_-]+$/')
                     ->dehydrateStateUsing(fn (?string $state): string => Coupon::normalise($state))
-                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id)),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId())),
                 TextInput::make('description')->maxLength(255)->placeholder('e.g. Diwali offer'),
                 Select::make('type')->options([Coupon::TYPE_PERCENT => 'Percent off', Coupon::TYPE_FLAT => 'Flat amount off'])
                     ->default(Coupon::TYPE_PERCENT)->required()->live(),

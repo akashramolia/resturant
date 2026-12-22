@@ -17,7 +17,7 @@ class ManageStaff extends ManageRecords
     {
         return [
             CreateAction::make()->label('Add staff')
-                ->mutateDataUsing(fn (array $data): array => [...$data, 'restaurant_id' => Staff::user()?->restaurant_id]),
+                ->mutateDataUsing(fn (array $data): array => [...$data, 'restaurant_id' => Staff::restaurantId()]),
         ];
     }
 }

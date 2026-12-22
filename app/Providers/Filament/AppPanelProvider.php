@@ -13,6 +13,8 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -39,7 +41,10 @@ class AppPanelProvider extends PanelProvider
                 NavigationGroup::make('Menu'),
                 NavigationGroup::make('Reports'),
                 NavigationGroup::make('Settings'),
+                NavigationGroup::make('Chain'),
             ])
+            // Chain owners: which outlet they are working in, with a link to switch.
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View => view('filament.app.outlet-switcher'))
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\Filament\App\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\Filament\App\Pages')
             ->pages([Dashboard::class])

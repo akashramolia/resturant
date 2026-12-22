@@ -37,7 +37,7 @@ class MenuCategoryResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->required()->maxLength(80)
-                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::user()?->restaurant_id)),
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('restaurant_id', Staff::restaurantId())),
             TextInput::make('sort')->label('Display order')->numeric()->default(0),
             Toggle::make('is_active')->label('Show on menu')->default(true),
         ]);
