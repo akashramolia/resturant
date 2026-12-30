@@ -76,6 +76,7 @@ class GuestOrderApiController extends Controller
             'status' => $self->status,
             'message' => SelfOrderService::statusText($self),
             'source' => $self->source,
+            'queue_token' => $self->order?->token_number,
             'total' => (string) $self->itemTotal(),
             'items' => $self->items->map(fn ($i): array => ['name' => $i->name, 'quantity' => $i->qtyLabel()])->values()->all(),
         ];

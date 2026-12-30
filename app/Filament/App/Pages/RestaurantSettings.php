@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\App\Pages;
 
+use App\Domain\TokenQueue;
+use App\Enums\OrderType;
 use App\Filament\App\Support\Staff;
 use BackedEnum;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -54,8 +57,8 @@ class RestaurantSettings extends Page implements HasForms
         $this->form->fill(Staff::restaurant()->only([
             'name', 'legal_name', 'gstin', 'fssai', 'phone', 'email', 'address', 'city', 'state', 'pincode',
             'invoice_prefix', 'prices_include_gst', 'default_gst_rate', 'service_charge_percent', 'bill_footer',
-            'self_order_enabled', 'kiosk_enabled',
-        ]));
+            'self_order_enabled', 'kiosk_enabled', 'token_enabled',
+        ]) + ['token_order_types' => TokenQueue::orderTypes(Staff::restaurant())]);
     }
 
     public function form(Schema $schema): Schema
@@ -88,12 +91,19 @@ class RestaurantSettings extends Page implements HasForms
                 Toggle::make('kiosk_enabled')->label('Self-service kiosk (takeaway, pay at the counter)')
                     ->helperText('Open the kiosk link from Service → QR & kiosk orders on a tablet at the counter.'),
             ]),
+            Section::make('Token numbers and queue screen')->columns(2)->schema([
+                Toggle::make('token_enabled')->label('Give orders a token number')
+                    ->helperText('Tokens start from 1 every day and print on the bill and KOT. Show the customer screen from Service → Token queue.'),
+                CheckboxList::make('token_order_types')->label('Orders that get a token')
+                    ->options(OrderType::options())->required()->columns(3),
+            ]),
         ]);
     }
 
     public function save(): void
     {
         $data = $this->form->getState();
+        $data['token_order_types'] = implode(',', array_values((array) ($data['token_order_types'] ?? [])));
         Staff::restaurant()->update($data);
         Notification::make()->success()->title('Settings saved')->send();
     }

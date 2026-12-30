@@ -12,7 +12,7 @@
                     @endphp
                     <div style="border-radius:12px; border:2px solid {{ $color }}; overflow:hidden; background:white; color:#0f172a">
                         <div style="background:{{ $color }}; color:white; padding:.6rem .9rem; display:flex; justify-content:space-between; align-items:center">
-                            <div style="font-weight:700">KOT #{{ $k->number }}</div>
+                            <div style="font-weight:700">KOT #{{ $k->number }}@if ($k->order->token_number) · Token {{ $k->order->token_number }}@endif</div>
                             <div style="font-size:.85rem">{{ $k->order->diningTable ? 'Table '.$k->order->diningTable->name : $k->order->type?->label() }} · {{ $mins }} min</div>
                         </div>
                         <div style="padding:.6rem .9rem">

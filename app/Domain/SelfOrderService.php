@@ -269,7 +269,9 @@ final class SelfOrderService
         return match ($self->status) {
             SelfOrder::STATUS_PENDING => 'Waiting for the staff to confirm your order.',
             SelfOrder::STATUS_ACCEPTED => $self->source === SelfOrder::SOURCE_KIOSK
-                ? 'Confirmed. Please pay at the counter and we will call '.$self->code().'.'
+                ? ($self->order?->token_number
+                    ? 'Confirmed. Your token number is '.$self->order->token_number.'. Please pay at the counter and watch the screen.'
+                    : 'Confirmed. Please pay at the counter and we will call '.$self->code().'.')
                 : 'Confirmed. Your order is going to the kitchen.',
             SelfOrder::STATUS_REJECTED => 'The staff could not take this order'.($self->reject_reason ? ': '.$self->reject_reason : '.').' Please ask a staff member.',
             default => 'This order timed out. Please ask a staff member.',

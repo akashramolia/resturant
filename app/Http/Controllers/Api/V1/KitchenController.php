@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\OrderService;
+use App\Domain\TokenQueue;
 use App\Enums\ItemStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Kot;
@@ -20,7 +21,7 @@ class KitchenController extends Controller
     public function index(): JsonResponse
     {
         $kots = Kot::query()->whereIn('status', ['pending', 'preparing', 'ready'])
-            ->whereHas('order', fn ($q) => $q->where('status', 'open'))
+            ->whereHas('order', TokenQueue::kitchenOrders(...))
             ->with(['order.diningTable', 'items'])->orderBy('id')->limit(100)->get();
 
         return response()->json(['data' => $kots->map(fn (Kot $k) => ApiPresenter::kot($k))->all()]);

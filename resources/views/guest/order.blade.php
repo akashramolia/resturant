@@ -234,7 +234,7 @@
         document.getElementById('menuView').style.display = 'none';
         document.getElementById('bar').style.display = 'none';
         document.getElementById('statusView').style.display = 'block';
-        document.getElementById('stCode').textContent = d.code;
+        document.getElementById('stCode').textContent = d.queue_token ? 'Token ' + d.queue_token : d.code;
         var msg = d.message;
         if (MODE === 'kiosk' && d.status === 'pending') msg = 'Please pay at the counter. We will call ' + d.code + ' when it is ready.';
         document.getElementById('stMsg').textContent = msg;

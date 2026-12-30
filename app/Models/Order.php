@@ -30,6 +30,7 @@ class Order extends Model
     protected $fillable = [
         'restaurant_id', 'order_date', 'number', 'type', 'dining_table_id', 'status', 'merged_into_order_id',
         'customer_name', 'customer_phone', 'guests', 'notes', 'created_by', 'closed_at',
+        'token_number', 'token_status', 'token_ready_at', 'token_collected_at',
     ];
 
     protected function casts(): array
@@ -37,6 +38,9 @@ class Order extends Model
         return [
             'order_date' => 'date',
             'closed_at' => 'datetime',
+            'token_number' => 'integer',
+            'token_ready_at' => 'datetime',
+            'token_collected_at' => 'datetime',
             'type' => OrderType::class,
         ];
     }
@@ -93,7 +97,7 @@ class Order extends Model
         $t = $this->type ?? OrderType::DineIn;
         $where = $t === OrderType::DineIn && $this->diningTable ? 'Table '.$this->diningTable->name : $t->label();
 
-        return '#'.$this->number.' · '.$where;
+        return '#'.$this->number.' · '.$where.($this->token_number ? ' · Token '.$this->token_number : '');
     }
 
     /** Sum of active lines at menu price (before discount, tax handling as per restaurant). */

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Guest\GuestOrderPageController;
+use App\Http\Controllers\Guest\QueueDisplayController;
 use App\Http\Controllers\Web\FeedbackController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\PrintController;
@@ -25,6 +26,8 @@ Route::middleware('throttle:guest-page')
     ->group(function () {
         Route::get('order/t/{token}', [GuestOrderPageController::class, 'table'])->where('token', '[A-Za-z0-9]+')->name('guest.table');
         Route::get('order/k/{token}', [GuestOrderPageController::class, 'kiosk'])->where('token', '[A-Za-z0-9]+')->name('guest.kiosk');
+        // Customer queue screen (token numbers) for a TV or tablet at the counter.
+        Route::get('queue/{token}', [QueueDisplayController::class, 'show'])->where('token', '[A-Za-z0-9]+')->name('queue.display');
     });
 
 // Printable QR codes for every table (signed link from the restaurant panel).

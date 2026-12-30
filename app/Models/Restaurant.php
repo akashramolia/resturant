@@ -19,9 +19,10 @@ class Restaurant extends Model
         'plan', 'status', 'invoice_prefix', 'prices_include_gst', 'default_gst_rate', 'service_charge_percent', 'bill_footer',
         'self_order_enabled', 'kiosk_enabled', 'kiosk_token',
         'loyalty_enabled', 'loyalty_points_per_100', 'loyalty_point_value', 'loyalty_min_redeem', 'feedback_enabled',
+        'token_enabled', 'token_order_types', 'queue_display_token',
     ];
 
-    protected $hidden = ['kiosk_token'];
+    protected $hidden = ['kiosk_token', 'queue_display_token'];
 
     protected function casts(): array
     {
@@ -36,6 +37,7 @@ class Restaurant extends Model
             'loyalty_point_value' => 'decimal:2',
             'loyalty_min_redeem' => 'integer',
             'feedback_enabled' => 'boolean',
+            'token_enabled' => 'boolean',
         ];
     }
 
