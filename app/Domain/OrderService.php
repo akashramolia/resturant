@@ -65,6 +65,7 @@ final class OrderService
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $user->id,
             ]);
+            app(TokenQueue::class)->assign($order);
             if ($items !== []) {
                 $this->addItems($order, $items);
             }
@@ -311,6 +312,10 @@ final class OrderService
             }
             // Customer, loyalty points and feedback link (throws, and so rolls back the bill, if points cannot be used).
             app(CustomerLoyalty::class)->recordBill($restaurant, $invoice, $user);
+            if ($order->token_status === TokenQueue::PREPARING) {
+                // Token counters often bill first: lines not yet sent still go to the kitchen.
+                $this->sendToKitchen($order, $user);
+            }
             $order->items()->where('status', ItemStatus::New->value)->update(['status' => ItemStatus::Served->value]);
             $order->update(['status' => Order::STATUS_BILLED, 'closed_at' => now()]);
 
@@ -424,6 +429,7 @@ final class OrderService
             ->reject(fn (ItemStatus $s) => $s === ItemStatus::Cancelled);
         if ($statuses->isEmpty()) {
             $kot->update(['status' => ItemStatus::Cancelled->value]);
+            app(TokenQueue::class)->syncFromKitchen($kot->order_id);
 
             return;
         }
@@ -431,10 +437,10 @@ final class OrderService
         foreach ($order as $s) {
             if ($statuses->contains($s)) {
                 $kot->update(['status' => $s->value]);
-
-                return;
+                break;
             }
         }
+        app(TokenQueue::class)->syncFromKitchen($kot->order_id);
     }
 
     private function assertOpen(Order $order): void

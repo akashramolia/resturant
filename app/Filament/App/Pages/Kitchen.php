@@ -6,6 +6,7 @@ namespace App\Filament\App\Pages;
 
 use App\Domain\DomainException;
 use App\Domain\OrderService;
+use App\Domain\TokenQueue;
 use App\Enums\ItemStatus;
 use App\Filament\App\Support\Staff;
 use App\Models\Kot;
@@ -43,7 +44,7 @@ class Kitchen extends Page
     public function getKots(): Collection
     {
         return Kot::query()->whereIn('status', ['pending', 'preparing', 'ready'])
-            ->whereHas('order', fn ($q) => $q->where('status', 'open'))
+            ->whereHas('order', TokenQueue::kitchenOrders(...))
             ->with(['order.diningTable', 'items'])->orderBy('id')->limit(60)->get();
     }
 

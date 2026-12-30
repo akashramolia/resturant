@@ -18,6 +18,7 @@
 <div class="actions"><button onclick="window.print()">Print</button></div>
 <div class="paper">
     <div class="c b">KOT #{{ $k->number }}</div>
+    @if ($k->order->token_number)<div class="c b" style="font-size:20px">TOKEN {{ $k->order->token_number }}</div>@endif
     <div class="c">{{ $k->order->type?->label() }}@if ($k->order->diningTable) · Table {{ $k->order->diningTable->name }}@endif · Order #{{ $k->order->number }}</div>
     <div class="c">{{ $k->created_at?->format('d-m-Y h:i A') }}</div>
     <div class="line"></div>

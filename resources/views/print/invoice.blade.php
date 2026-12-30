@@ -37,6 +37,7 @@
     <table>
         <tr><td>Bill: {{ $inv->number }}</td><td class="r">{{ $inv->invoice_date->format('d-m-Y h:i A') }}</td></tr>
         <tr><td>{{ $inv->order->type?->label() }}@if ($inv->order->diningTable) · Table {{ $inv->order->diningTable->name }}@endif</td><td class="r">Order #{{ $inv->order->number }}</td></tr>
+        @if ($inv->order->token_number)<tr><td colspan="2" class="c" style="font-size:20px; font-weight:700; padding:4px 0">TOKEN {{ $inv->order->token_number }}</td></tr>@endif
         @if ($inv->customer_name || $inv->customer_phone)<tr><td colspan="2">Customer: {{ $inv->customer_name }} {{ $inv->customer_phone }}</td></tr>@endif
         @if ($inv->customer_gstin)<tr><td colspan="2">Customer GSTIN: {{ $inv->customer_gstin }}</td></tr>@endif
     </table>

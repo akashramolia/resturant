@@ -13,7 +13,9 @@ use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\SelfOrderController;
 use App\Http\Controllers\Api\V1\TableController;
+use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Guest\GuestOrderApiController;
+use App\Http\Controllers\Guest\QueueDisplayController;
 use Illuminate\Support\Facades\Route;
 
 // REST API for the Flutter app. Base: {APP_URL}/api/v1
@@ -24,6 +26,7 @@ Route::prefix('public')->group(function () {
     Route::post('tables/{token}/orders', [GuestOrderApiController::class, 'placeTable'])->middleware('throttle:guest-place')->where('token', '[A-Za-z0-9]+')->name('guest.api.table');
     Route::post('kiosk/{token}/orders', [GuestOrderApiController::class, 'placeKiosk'])->middleware('throttle:guest-place')->where('token', '[A-Za-z0-9]+')->name('guest.api.kiosk');
     Route::get('self-orders/{publicToken}', [GuestOrderApiController::class, 'status'])->middleware('throttle:guest-status')->where('publicToken', '[A-Za-z0-9_]+')->name('guest.api.status');
+    Route::get('queue/{token}', [QueueDisplayController::class, 'data'])->middleware('throttle:guest-status')->where('token', '[A-Za-z0-9]+')->name('queue.api');
 });
 
 Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(function () {
@@ -48,6 +51,9 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::post('orders/{order}/move', [OrderController::class, 'move'])->whereNumber('order');
 
     Route::get('coupons', [CouponController::class, 'index']);
+
+    Route::get('tokens', [TokenController::class, 'index']);
+    Route::post('orders/{order}/token', [TokenController::class, 'update'])->whereNumber('order');
 
     Route::get('self-orders', [SelfOrderController::class, 'index']);
     Route::post('self-orders/{selfOrder}/accept', [SelfOrderController::class, 'accept'])->whereNumber('selfOrder');

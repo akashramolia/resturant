@@ -42,6 +42,7 @@ final class ApiPresenter
                 'point_value' => Money::str($r->loyalty_point_value), 'min_redeem' => $r->loyalty_min_redeem,
             ],
             'feedback_enabled' => $r->feedback_enabled,
+            'token_enabled' => $r->token_enabled,
         ];
     }
 
@@ -103,12 +104,23 @@ final class ApiPresenter
             'item_count' => $o->activeItems->count(),
             'unsent_count' => $o->activeItems->where('status.value', 'new')->count(),
             'invoice_id' => $o->invoice?->id, 'created_at' => $o->created_at?->toIso8601String(),
+            'token_number' => $o->token_number, 'token_status' => $o->token_status,
         ];
         if ($withItems) {
             $out['items'] = $o->items()->orderBy('id')->get()->map(fn (OrderItem $i) => self::item($i))->all();
         }
 
         return $out;
+    }
+
+    /** @return array<string, mixed> */
+    public static function token(Order $o): array
+    {
+        return [
+            'order_id' => $o->id, 'order_number' => $o->number, 'token_number' => $o->token_number, 'status' => $o->token_status,
+            'type' => $o->type?->value, 'order_status' => $o->status, 'customer_name' => $o->customer_name,
+            'created_at' => $o->created_at?->toIso8601String(), 'ready_at' => $o->token_ready_at?->toIso8601String(),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -129,7 +141,7 @@ final class ApiPresenter
 
         return [
             'id' => $k->id, 'number' => $k->number, 'status' => $k->status, 'created_at' => $k->created_at?->toIso8601String(),
-            'order' => ['id' => $k->order->id, 'number' => $k->order->number, 'type' => $k->order->type?->value, 'table' => $k->order->diningTable?->name],
+            'order' => ['id' => $k->order->id, 'number' => $k->order->number, 'type' => $k->order->type?->value, 'table' => $k->order->diningTable?->name, 'token_number' => $k->order->token_number],
             'items' => $k->items->map(fn (OrderItem $i) => self::item($i))->all(),
         ];
     }
@@ -141,7 +153,7 @@ final class ApiPresenter
 
         return [
             'id' => $inv->id, 'number' => $inv->number, 'date' => $inv->invoice_date->toIso8601String(), 'status' => $inv->status,
-            'order' => ['id' => $inv->order->id, 'number' => $inv->order->number, 'type' => $inv->order->type?->value, 'table' => $inv->order->diningTable?->name],
+            'order' => ['id' => $inv->order->id, 'number' => $inv->order->number, 'type' => $inv->order->type?->value, 'table' => $inv->order->diningTable?->name, 'token_number' => $inv->order->token_number],
             'customer_name' => $inv->customer_name, 'customer_phone' => $inv->customer_phone, 'customer_gstin' => $inv->customer_gstin,
             'item_total' => Money::str($inv->item_total), 'discount_amount' => Money::str($inv->discount_amount),
             'coupon_code' => $inv->coupon_code, 'coupon_discount' => Money::str($inv->coupon_discount),
