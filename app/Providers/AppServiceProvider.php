@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Offline\LicenceSigner;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
 use App\Support\CurrentRestaurant;
@@ -19,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CurrentRestaurant::class);
+        $this->app->bind(LicenceSigner::class, fn (): LicenceSigner => LicenceSigner::fromConfig());
         $this->app->bind(SmsSender::class, fn (): SmsSender => match (config('sms.driver')) {
             'log', null, '' => new LogSmsSender,
             default => throw new InvalidArgumentException('Unknown SMS_DRIVER "'.config('sms.driver').'".'),

@@ -68,6 +68,13 @@ class RestaurantResource extends Resource
                             $component->state($record !== null ? $record->enabled_features : Features::keys());
                         }),
                 ]),
+            Section::make('Offline app')
+                ->description('The separate offline app (sold one time) works on the restaurant\'s own Wi-Fi without internet. Each phone, tablet or Windows PC is activated once with the owner\'s or a manager\'s login, and only runs on that device. Reset a device below to free its place.')
+                ->columns(2)->schema([
+                    Toggle::make('offline_enabled')->label('Allow the offline app')->default(false),
+                    TextInput::make('offline_max_devices')->label('Devices allowed')->numeric()->integer()->default(1)->minValue(1)->maxValue(50)->required()
+                        ->helperText('Counter plus waiter and kitchen devices.'),
+                ]),
             Section::make('Billing settings')->columns(2)->schema([
                 TextInput::make('invoice_prefix')->label('Bill number prefix')->default('INV')->required()->maxLength(10)->alphaNum(),
                 TextInput::make('default_gst_rate')->label('Default GST %')->numeric()->default(5)->minValue(0)->maxValue(28)->required(),
@@ -99,6 +106,9 @@ class RestaurantResource extends Resource
                 TextColumn::make('disabled_features')->label('Features')->toggleable()
                     ->state(fn (Restaurant $r): string => ($off = count($r->disabled_features ?? [])) === 0 ? 'All on' : $off.' off')
                     ->badge()->color(fn (string $state): string => $state === 'All on' ? 'success' : 'warning'),
+                TextColumn::make('offline_devices_count')->label('Offline devices')->toggleable()
+                    ->counts(['offlineDevices' => fn ($query) => $query->whereNull('revoked_at')])
+                    ->formatStateUsing(fn (int $state, Restaurant $r): string => $r->offline_enabled ? $state.' / '.$r->offline_max_devices : 'Off'),
                 TextColumn::make('created_at')->label('Added')->date('d-m-Y')->sortable(),
             ])
             ->filters([
@@ -121,7 +131,7 @@ class RestaurantResource extends Resource
 
     public static function getRelations(): array
     {
-        return [RelationManagers\StaffRelationManager::class];
+        return [RelationManagers\StaffRelationManager::class, RelationManagers\OfflineDevicesRelationManager::class];
     }
 
     public static function getPages(): array

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\KitchenController;
 use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\SelfOrderController;
 use App\Http\Controllers\Api\V1\TableController;
@@ -20,6 +21,10 @@ use Illuminate\Support\Facades\Route;
 
 // REST API for the Flutter app. Base: {APP_URL}/api/v1
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Separate offline app: activate a device once (owner/manager login), then check it when the app has internet.
+Route::post('offline/activate', [OfflineController::class, 'activate'])->middleware('throttle:10,1');
+Route::post('offline/status', [OfflineController::class, 'status'])->middleware('throttle:60,1');
 
 // Public QR table ordering and kiosk (no sign-in; the token in the link is the access check).
 Route::prefix('public')->group(function () {
