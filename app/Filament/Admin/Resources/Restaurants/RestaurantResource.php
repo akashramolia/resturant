@@ -65,7 +65,7 @@ class RestaurantResource extends Resource
                         ->columns(2)->bulkToggleable()
                         // A new restaurant starts with every feature on; an existing one shows its current switches.
                         ->afterStateHydrated(function (CheckboxList $component, ?Restaurant $record): void {
-                            $component->state($record?->enabled_features ?? Features::keys());
+                            $component->state($record !== null ? $record->enabled_features : Features::keys());
                         }),
                 ]),
             Section::make('Billing settings')->columns(2)->schema([
