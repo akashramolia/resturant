@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Domain\Offline\LicenceSigner;
+use App\Domain\Offline\OfflineLicences;
 use App\Enums\UserRole;
 use App\Filament\Admin\Resources\Restaurants\Pages\EditRestaurant;
 use App\Filament\Admin\Resources\Restaurants\RelationManagers\OfflineDevicesRelationManager;
 use App\Models\OfflineDevice;
 use App\Models\Restaurant;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Tests\Feature\Support;
@@ -145,4 +147,38 @@ it('lets the platform admin allow the offline app and reset a device', function 
         ->assertCanSeeTableRecords([$device])
         ->callTableAction('reset', $device);
     expect($device->refresh()->revoked_at)->not->toBeNull();
+});
+
+it('makes the short device code the app shows', function () {
+    $fp = fp();
+    $code = OfflineLicences::deviceCode($fp);
+    expect($code)->toMatch('/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/')
+        ->and(OfflineLicences::normaliseCode(strtolower(str_replace('-', ' ', $code))))->toBe($code)
+        ->and(OfflineLicences::normaliseCode('nope'))->toBeNull();
+    // Known answer shared with the app's test: sha256("phone-1").
+    expect(OfflineLicences::deviceCode(hash('sha256', 'phone-1')))->toBe($code);
+});
+
+it('lets the admin activate a device that has no internet from its code', function () {
+    $s = offlineRestaurant(2);
+    $admin = new User(['name' => 'Admin', 'email' => 'code-admin@test.local', 'password' => 'password']);
+    $admin->is_platform_admin = true;
+    $admin->save();
+    $this->actingAs($admin);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $code = OfflineLicences::deviceCode(fp('pc'));
+
+    Livewire::test(OfflineDevicesRelationManager::class, ['ownerRecord' => $s['restaurant'], 'pageClass' => EditRestaurant::class])
+        ->callTableAction('activateByCode', data: ['code' => strtolower($code), 'role' => 'main', 'platform' => 'windows', 'name' => 'Counter PC'])
+        ->assertHasNoTableActionErrors()
+        ->assertSet('activationKey', fn (?string $k): bool => $k !== null && str_contains($k, '.'))
+        ->assertActionMounted(TestAction::make('showKey')->table());
+
+    $device = OfflineDevice::query()->firstOrFail();
+    expect($device->fingerprint)->toBe($code)->and($device->platform)->toBe('windows');
+    // The device later reports in with its full fingerprint and is recognised.
+    $this->postJson('/api/v1/offline/status', ['licence_id' => $device->licence_id, 'fingerprint' => fp('pc')])
+        ->assertOk()->assertJson(['active' => true]);
+    $payload = LicenceSigner::verify(app(OfflineLicences::class)->licenceFor($device, $s['restaurant']->refresh()), $this->publicKey);
+    expect($payload['fp'])->toBe($code)->and($payload['r']['invoice_prefix'])->toBe('TD');
 });
