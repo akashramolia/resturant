@@ -34,7 +34,7 @@ class TokenBoard extends Page
 
     public static function canAccess(): bool
     {
-        return Staff::canTakeOrders() || Staff::canBill() || Staff::canUseKitchen();
+        return (Staff::canTakeOrders() || Staff::canBill() || Staff::canUseKitchen()) && Staff::feature('token_queue');
     }
 
     /** @return array{enabled: bool, display_url: ?string, can_manage: bool} */

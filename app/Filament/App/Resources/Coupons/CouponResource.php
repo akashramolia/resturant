@@ -81,7 +81,7 @@ class CouponResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('coupons');
     }
 
     public static function getPages(): array

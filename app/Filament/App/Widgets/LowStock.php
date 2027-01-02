@@ -23,7 +23,7 @@ class LowStock extends Widget
 
     public static function canView(): bool
     {
-        return Staff::canManage() && app(InventoryService::class)->lowStock()->isNotEmpty();
+        return Staff::canManage() && Staff::feature('inventory') && app(InventoryService::class)->lowStock()->isNotEmpty();
     }
 
     /** @return list<array{name: string, stock: string, level: string}> */

@@ -85,13 +85,13 @@ class RestaurantSettings extends Page implements HasForms
                 Toggle::make('prices_include_gst')->label('Menu prices include GST'),
                 Textarea::make('bill_footer')->label('Bill footer')->rows(2)->maxLength(500)->columnSpanFull()->placeholder('Thank you! Visit again.'),
             ]),
-            Section::make('QR and kiosk ordering')->columns(2)->schema([
-                Toggle::make('self_order_enabled')->label('Customers can order by scanning the table QR code')
+            Section::make('QR and kiosk ordering')->columns(2)->visible(fn (): bool => Staff::feature('qr_ordering', 'kiosk'))->schema([
+                Toggle::make('self_order_enabled')->label('Customers can order by scanning the table QR code')->visible(fn (): bool => Staff::feature('qr_ordering'))
                     ->helperText('Orders wait in Service → QR & kiosk orders until staff accept them. Print the codes from that page.'),
-                Toggle::make('kiosk_enabled')->label('Self-service kiosk (takeaway, pay at the counter)')
+                Toggle::make('kiosk_enabled')->label('Self-service kiosk (takeaway, pay at the counter)')->visible(fn (): bool => Staff::feature('kiosk'))
                     ->helperText('Open the kiosk link from Service → QR & kiosk orders on a tablet at the counter.'),
             ]),
-            Section::make('Token numbers and queue screen')->columns(2)->schema([
+            Section::make('Token numbers and queue screen')->columns(2)->visible(fn (): bool => Staff::feature('token_queue'))->schema([
                 Toggle::make('token_enabled')->label('Give orders a token number')
                     ->helperText('Tokens start from 1 every day and print on the bill and KOT. Show the customer screen from Service → Token queue.'),
                 CheckboxList::make('token_order_types')->label('Orders that get a token')
@@ -103,7 +103,10 @@ class RestaurantSettings extends Page implements HasForms
     public function save(): void
     {
         $data = $this->form->getState();
-        $data['token_order_types'] = implode(',', array_values((array) ($data['token_order_types'] ?? [])));
+        // The token section is hidden when the admin has token numbers off: keep the saved order types then.
+        if (array_key_exists('token_order_types', $data)) {
+            $data['token_order_types'] = implode(',', array_values((array) $data['token_order_types']));
+        }
         Staff::restaurant()->update($data);
         Notification::make()->success()->title('Settings saved')->send();
     }

@@ -60,7 +60,7 @@ class FeedbackResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('feedback');
     }
 
     public static function canCreate(): bool

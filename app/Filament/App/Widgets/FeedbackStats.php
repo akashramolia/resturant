@@ -19,7 +19,7 @@ class FeedbackStats extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('feedback');
     }
 
     protected function getStats(): array

@@ -5,12 +5,14 @@
         $links[] = ['New order', \App\Filament\App\Resources\Orders\OrderResource::getUrl('create'), 'heroicon-o-plus-circle', 'primary'];
         $links[] = ['Tables', \App\Filament\App\Pages\TableBoard::getUrl(), 'heroicon-o-squares-plus', 'info'];
     }
-    if ($u?->canUseKitchen()) {
+    if ($u?->canUseKitchen() && \App\Support\Features::current('kitchen')) {
         $links[] = ['Kitchen', \App\Filament\App\Pages\Kitchen::getUrl(), 'heroicon-o-fire', 'warning'];
     }
     if ($u?->canBill()) {
         $links[] = ['Bills', \App\Filament\App\Resources\Invoices\InvoiceResource::getUrl(), 'heroicon-o-receipt-percent', 'success'];
-        $links[] = ['Sales report', \App\Filament\App\Pages\SalesReport::getUrl(), 'heroicon-o-chart-bar', 'gray'];
+        if (\App\Support\Features::current('reports')) {
+            $links[] = ['Sales report', \App\Filament\App\Pages\SalesReport::getUrl(), 'heroicon-o-chart-bar', 'gray'];
+        }
     }
 @endphp
 <x-filament-widgets::widget>

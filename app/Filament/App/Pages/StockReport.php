@@ -39,7 +39,7 @@ class StockReport extends Page
 
     public static function canAccess(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('inventory');
     }
 
     public function mount(): void

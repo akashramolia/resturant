@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\DomainException;
+use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsureRestaurantUser;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['restaurant.user' => EnsureRestaurantUser::class]);
+        $middleware->alias(['restaurant.user' => EnsureRestaurantUser::class, 'feature' => EnsureFeature::class]);
         $middleware->append(SecurityHeaders::class);
         // Restaurant must be set (tenant scope) before route-model binding.
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureRestaurantUser::class);
