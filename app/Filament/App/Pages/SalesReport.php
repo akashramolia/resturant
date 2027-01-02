@@ -37,7 +37,7 @@ class SalesReport extends Page
 
     public static function canAccess(): bool
     {
-        return Staff::canBill();
+        return Staff::canBill() && Staff::feature('reports');
     }
 
     public function mount(): void

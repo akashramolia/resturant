@@ -109,7 +109,7 @@ class CustomerResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Staff::canBill();
+        return Staff::canBill() && Staff::feature('customers');
     }
 
     public static function canCreate(): bool

@@ -336,6 +336,7 @@ final class OrderService
         if ($sourceIds === []) {
             throw new DomainException('Choose at least one other table to merge.', 'NOTHING_TO_MERGE');
         }
+        $this->assertFeature($target, 'table_merge');
 
         return DB::transaction(function () use ($target, $sourceIds): Order {
             Restaurant::query()->whereKey($target->restaurant_id)->lockForUpdate()->first();
@@ -378,6 +379,8 @@ final class OrderService
     /** Moves an open dine-in order to another free table. */
     public function moveTable(Order $order, int $tableId): Order
     {
+        $this->assertFeature($order, 'table_merge');
+
         return DB::transaction(function () use ($order, $tableId): Order {
             Restaurant::query()->whereKey($order->restaurant_id)->lockForUpdate()->first();
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -447,6 +450,15 @@ final class OrderService
     {
         if (! $order->isOpen()) {
             throw new DomainException('This order is already closed.', 'ORDER_CLOSED');
+        }
+    }
+
+    /** The platform admin can switch features off per restaurant (App\Support\Features). */
+    private function assertFeature(Order $order, string $feature): void
+    {
+        $restaurant = Restaurant::query()->find($order->restaurant_id);
+        if ($restaurant !== null && ! $restaurant->hasFeature($feature)) {
+            throw new DomainException('This feature is switched off for your restaurant.', 'FEATURE_OFF');
         }
     }
 }

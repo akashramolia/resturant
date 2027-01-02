@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Features;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -20,6 +22,7 @@ class Restaurant extends Model
         'self_order_enabled', 'kiosk_enabled', 'kiosk_token',
         'loyalty_enabled', 'loyalty_points_per_100', 'loyalty_point_value', 'loyalty_min_redeem', 'feedback_enabled',
         'token_enabled', 'token_order_types', 'queue_display_token',
+        'disabled_features', 'enabled_features',
     ];
 
     protected $hidden = ['kiosk_token', 'queue_display_token'];
@@ -38,7 +41,74 @@ class Restaurant extends Model
             'loyalty_min_redeem' => 'integer',
             'feedback_enabled' => 'boolean',
             'token_enabled' => 'boolean',
+            'disabled_features' => 'array',
         ];
+    }
+
+    /** Is this feature switched on by the platform admin (and the feature it needs, if any)? */
+    public function hasFeature(string $key): bool
+    {
+        $off = $this->disabled_features ?? [];
+        if (in_array($key, $off, true)) {
+            return false;
+        }
+        $needs = Features::REQUIRES[$key] ?? null;
+
+        return $needs === null || ! in_array($needs, $off, true);
+    }
+
+    /**
+     * The admin's switches as the list of features that are on (admin form). Setting it stores the ones that are off,
+     * so a feature that is added later starts on.
+     *
+     * @return Attribute<list<string>, list<string>|null>
+     */
+    protected function enabledFeatures(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): array => array_values(array_diff(Features::keys(), $this->disabled_features ?? [])),
+            set: fn (?array $value): array => [
+                'disabled_features' => json_encode(array_values(array_diff(Features::keys(), $value ?? []))),
+            ],
+        );
+    }
+
+    // The restaurant's own switches in Settings count only while the admin has the feature on.
+
+    /** @return Attribute<bool, never> */
+    protected function selfOrderEnabled(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): bool => (bool) $value && $this->hasFeature('qr_ordering'));
+    }
+
+    /** @return Attribute<bool, never> */
+    protected function kioskEnabled(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): bool => (bool) $value && $this->hasFeature('kiosk'));
+    }
+
+    /** @return Attribute<bool, never> */
+    protected function loyaltyEnabled(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): bool => (bool) $value && $this->hasFeature('loyalty'));
+    }
+
+    /** @return Attribute<bool, never> */
+    protected function feedbackEnabled(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): bool => (bool) $value && $this->hasFeature('feedback'));
+    }
+
+    /** @return Attribute<bool, never> */
+    protected function tokenEnabled(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): bool => (bool) $value && $this->hasFeature('token_queue'));
+    }
+
+    protected static function booted(): void
+    {
+        // Features::current() reads a restaurant once per request; a save in the same request must not read stale switches.
+        static::saved(fn (Restaurant $r) => Features::forget((int) $r->id));
     }
 
     public function isActive(): bool

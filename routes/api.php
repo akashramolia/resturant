@@ -47,28 +47,37 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
     Route::post('orders/{order}/preview-bill', [OrderController::class, 'preview'])->whereNumber('order');
     Route::post('orders/{order}/bill', [OrderController::class, 'bill'])->whereNumber('order');
     Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order');
-    Route::post('orders/{order}/merge', [OrderController::class, 'merge'])->whereNumber('order');
-    Route::post('orders/{order}/move', [OrderController::class, 'move'])->whereNumber('order');
+    // Features the platform admin can switch off per restaurant answer 403 FEATURE_OFF (App\Support\Features).
+    Route::middleware('feature:table_merge')->group(function () {
+        Route::post('orders/{order}/merge', [OrderController::class, 'merge'])->whereNumber('order');
+        Route::post('orders/{order}/move', [OrderController::class, 'move'])->whereNumber('order');
+    });
 
-    Route::get('coupons', [CouponController::class, 'index']);
+    Route::get('coupons', [CouponController::class, 'index'])->middleware('feature:coupons');
 
-    Route::get('tokens', [TokenController::class, 'index']);
-    Route::post('orders/{order}/token', [TokenController::class, 'update'])->whereNumber('order');
+    Route::middleware('feature:token_queue')->group(function () {
+        Route::get('tokens', [TokenController::class, 'index']);
+        Route::post('orders/{order}/token', [TokenController::class, 'update'])->whereNumber('order');
+    });
 
-    Route::get('self-orders', [SelfOrderController::class, 'index']);
-    Route::post('self-orders/{selfOrder}/accept', [SelfOrderController::class, 'accept'])->whereNumber('selfOrder');
-    Route::post('self-orders/{selfOrder}/reject', [SelfOrderController::class, 'reject'])->whereNumber('selfOrder');
+    Route::middleware('feature:qr_ordering,kiosk')->group(function () {
+        Route::get('self-orders', [SelfOrderController::class, 'index']);
+        Route::post('self-orders/{selfOrder}/accept', [SelfOrderController::class, 'accept'])->whereNumber('selfOrder');
+        Route::post('self-orders/{selfOrder}/reject', [SelfOrderController::class, 'reject'])->whereNumber('selfOrder');
+    });
 
-    Route::get('kitchen/kots', [KitchenController::class, 'index']);
-    Route::post('kitchen/items/{item}/status', [KitchenController::class, 'itemStatus'])->whereNumber('item');
-    Route::post('kitchen/kots/{kot}/status', [KitchenController::class, 'kotStatus'])->whereNumber('kot');
+    Route::middleware('feature:kitchen')->group(function () {
+        Route::get('kitchen/kots', [KitchenController::class, 'index']);
+        Route::post('kitchen/items/{item}/status', [KitchenController::class, 'itemStatus'])->whereNumber('item');
+        Route::post('kitchen/kots/{kot}/status', [KitchenController::class, 'kotStatus'])->whereNumber('kot');
+    });
 
     Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice');
-    Route::get('reports/summary', [InvoiceController::class, 'summary']);
+    Route::get('reports/summary', [InvoiceController::class, 'summary'])->middleware('feature:reports');
 
     // Inventory (owner and manager).
-    Route::prefix('inventory')->group(function () {
+    Route::prefix('inventory')->middleware('feature:inventory')->group(function () {
         Route::get('items', [InventoryController::class, 'items']);
         Route::post('items', [InventoryController::class, 'storeItem']);
         Route::post('items/{item}/wastage', [InventoryController::class, 'wastage'])->whereNumber('item');
@@ -81,10 +90,12 @@ Route::middleware(['auth:sanctum', 'restaurant.user', 'throttle:240,1'])->group(
         Route::get('report', [InventoryController::class, 'report']);
     });
 
-    Route::get('customers', [CustomerController::class, 'index']);
-    Route::get('customers/lookup', [CustomerController::class, 'lookup']);
-    Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
-    Route::patch('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer');
+    Route::middleware('feature:customers')->group(function () {
+        Route::get('customers', [CustomerController::class, 'index']);
+        Route::get('customers/lookup', [CustomerController::class, 'lookup']);
+        Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
+        Route::patch('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer');
+    });
 
     // Multi-outlet chains. Send X-Outlet-Id on any call to work in another outlet of the chain.
     Route::get('outlets', [ChainController::class, 'outlets']);

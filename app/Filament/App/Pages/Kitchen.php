@@ -37,7 +37,7 @@ class Kitchen extends Page
 
     public static function canAccess(): bool
     {
-        return Staff::canUseKitchen();
+        return Staff::canUseKitchen() && Staff::feature('kitchen');
     }
 
     /** @return Collection<int, Kot> */

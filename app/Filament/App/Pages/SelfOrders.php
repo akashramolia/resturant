@@ -39,7 +39,7 @@ class SelfOrders extends Page
 
     public static function canAccess(): bool
     {
-        return Staff::canTakeOrders();
+        return Staff::canTakeOrders() && Staff::feature('qr_ordering', 'kiosk');
     }
 
     public static function getNavigationBadge(): ?string

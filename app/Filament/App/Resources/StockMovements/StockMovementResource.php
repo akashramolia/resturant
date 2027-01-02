@@ -72,7 +72,7 @@ class StockMovementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('inventory');
     }
 
     public static function canCreate(): bool

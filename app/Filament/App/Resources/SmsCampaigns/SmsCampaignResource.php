@@ -99,7 +99,7 @@ class SmsCampaignResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('sms_offers');
     }
 
     public static function getPages(): array

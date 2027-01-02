@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 /**
  * Which outlets (restaurants) a user may work in.
  * Everyone works in their own restaurant. An owner or manager linked to a chain (users.chain_id)
- * may also work in every active restaurant of that chain.
+ * may also work in every active restaurant of that chain, while the admin has the chain feature on for their own restaurant.
  */
 final class Outlets
 {
@@ -36,9 +36,9 @@ final class Outlets
         $ids = [(int) $user->restaurant_id];
         $chainId = $user->getAttribute('chain_id');
         if ($chainId !== null && $user->hasRole([UserRole::Owner, UserRole::Manager])) {
-            $home = Restaurant::query()->whereKey($user->restaurant_id)->value('chain_id');
-            // The login's own restaurant must belong to the same chain.
-            if ((int) $home === (int) $chainId) {
+            $home = Restaurant::query()->find($user->restaurant_id);
+            // The login's own restaurant must belong to the same chain and have the chain feature on.
+            if ($home !== null && (int) $home->chain_id === (int) $chainId && $home->hasFeature('chain')) {
                 $more = Restaurant::query()->where('chain_id', $chainId)->where('status', Restaurant::STATUS_ACTIVE)
                     ->orderBy('name')->pluck('id')->map(fn ($id): int => (int) $id)->all();
                 $ids = array_values(array_unique([...$ids, ...$more]));

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Restaurants;
 
 use App\Models\Restaurant;
+use App\Support\Features;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -21,7 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
-/** Admin → Restaurants: add restaurants with their owner login, set plan and status, see usage. */
+/** Admin → Restaurants: add restaurants with their owner login, set plan, status and features, see usage. */
 class RestaurantResource extends Resource
 {
     protected static ?string $model = Restaurant::class;
@@ -55,6 +57,17 @@ class RestaurantResource extends Resource
                 Select::make('status')->options([Restaurant::STATUS_ACTIVE => 'Active', Restaurant::STATUS_SUSPENDED => 'Suspended'])
                     ->default(Restaurant::STATUS_ACTIVE)->required()->helperText('Suspended restaurants cannot sign in on the web or the app.'),
             ]),
+            Section::make('Features and menus')
+                ->description('Untick a feature to switch it off for this restaurant only: its menus and pages disappear from the restaurant panel and the app. Its data is kept and comes back when you tick it again.')
+                ->schema([
+                    CheckboxList::make('enabled_features')->hiddenLabel()
+                        ->options(Features::options())->descriptions(Features::descriptions())
+                        ->columns(2)->bulkToggleable()
+                        // A new restaurant starts with every feature on; an existing one shows its current switches.
+                        ->afterStateHydrated(function (CheckboxList $component, ?Restaurant $record): void {
+                            $component->state($record?->enabled_features ?? Features::keys());
+                        }),
+                ]),
             Section::make('Billing settings')->columns(2)->schema([
                 TextInput::make('invoice_prefix')->label('Bill number prefix')->default('INV')->required()->maxLength(10)->alphaNum(),
                 TextInput::make('default_gst_rate')->label('Default GST %')->numeric()->default(5)->minValue(0)->maxValue(28)->required(),
@@ -83,6 +96,9 @@ class RestaurantResource extends Resource
                 TextColumn::make('users_count')->counts('users')->label('Staff'),
                 TextColumn::make('menu_items_count')->counts('menuItems')->label('Menu items'),
                 TextColumn::make('invoices_count')->counts('invoices')->label('Bills'),
+                TextColumn::make('disabled_features')->label('Features')->toggleable()
+                    ->state(fn (Restaurant $r): string => ($off = count($r->disabled_features ?? [])) === 0 ? 'All on' : $off.' off')
+                    ->badge()->color(fn (string $state): string => $state === 'All on' ? 'success' : 'warning'),
                 TextColumn::make('created_at')->label('Added')->date('d-m-Y')->sortable(),
             ])
             ->filters([

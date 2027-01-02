@@ -7,6 +7,7 @@ namespace App\Filament\App\Support;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Support\CurrentRestaurant;
+use App\Support\Features;
 
 /** Who is signed in to the restaurant panel. */
 final class Staff
@@ -47,5 +48,11 @@ final class Staff
     public static function canUseKitchen(): bool
     {
         return self::user()?->canUseKitchen() === true;
+    }
+
+    /** Is any of these features switched on by the platform admin for this outlet? */
+    public static function feature(string ...$keys): bool
+    {
+        return Features::current(...$keys);
     }
 }

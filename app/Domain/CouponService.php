@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain;
 
 use App\Models\Coupon;
+use App\Support\CurrentRestaurant;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonInterface;
@@ -18,6 +19,9 @@ final class CouponService
         $code = Coupon::normalise($code);
         if ($code === '') {
             return null;
+        }
+        if (app(CurrentRestaurant::class)->get()?->hasFeature('coupons') === false) {
+            throw new DomainException('Coupons are switched off for this restaurant.', 'COUPON_FEATURE_OFF');
         }
         $coupon = Coupon::query()->where('code', $code)->first();
         if (! $coupon) {

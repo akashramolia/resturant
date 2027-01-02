@@ -39,8 +39,14 @@ final class CustomerLoyalty
             throw new DomainException('Enter the customer\'s 10-digit mobile number to pay with loyalty points.', 'CUSTOMER_REQUIRED');
         }
 
+        // With Customers switched off by the admin, the bill keeps the name and number but no customer record is kept.
+        $crm = $restaurant->hasFeature('customers');
+        if (! $crm && $loyaltyPaid->isPositive()) {
+            throw new DomainException('Loyalty points are switched off for this restaurant.', 'LOYALTY_OFF');
+        }
+
         $customer = null;
-        if ($phone !== null) {
+        if ($phone !== null && $crm) {
             $customer = Customer::query()->where('phone', $phone)->lockForUpdate()->first()
                 ?? Customer::query()->create(['restaurant_id' => $restaurant->id, 'phone' => $phone, 'first_visit_at' => $invoice->invoice_date]);
             if (blank($customer->name) && filled($invoice->customer_name)) {

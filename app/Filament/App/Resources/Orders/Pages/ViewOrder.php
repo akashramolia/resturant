@@ -116,6 +116,7 @@ class ViewOrder extends ViewRecord
                         TextInput::make('discount_value')->label('Discount value')->numeric()->minValue(0)->live(debounce: 500)
                             ->visible(fn (Get $get): bool => filled($get('discount_type'))),
                         TextInput::make('coupon_code')->label('Coupon code')->maxLength(30)->live(debounce: 600)
+                            ->visible(fn (): bool => Staff::feature('coupons'))
                             ->datalist(fn (): array => Coupon::query()->where('is_active', true)->orderBy('code')->limit(50)->pluck('code')->all()),
                         Toggle::make('service_charge')->label('Service charge ('.rtrim(rtrim((string) Staff::restaurant()->service_charge_percent, '0'), '.').'%)')->live()
                             ->visible(fn (): bool => (float) Staff::restaurant()->service_charge_percent > 0),
@@ -170,7 +171,7 @@ class ViewOrder extends ViewRecord
 
             ActionGroup::make([
                 Action::make('mergeTables')->label('Merge tables')->icon(Heroicon::OutlinedArrowsPointingIn)
-                    ->visible(fn (): bool => $open() && Staff::canTakeOrders())
+                    ->visible(fn (): bool => $open() && Staff::canTakeOrders() && Staff::feature('table_merge'))
                     ->modalDescription('Items and KOTs from the chosen orders move to this order, and their tables become free. You then make one bill here.')
                     ->modalSubmitActionLabel('Merge')
                     ->schema([
@@ -186,7 +187,7 @@ class ViewOrder extends ViewRecord
                         $this->getRecord()->refresh();
                     }),
                 Action::make('moveTable')->label('Move to another table')->icon(Heroicon::OutlinedArrowsRightLeft)
-                    ->visible(fn (): bool => $open() && Staff::canTakeOrders() && $this->order()->type === OrderType::DineIn)
+                    ->visible(fn (): bool => $open() && Staff::canTakeOrders() && Staff::feature('table_merge') && $this->order()->type === OrderType::DineIn)
                     ->modalSubmitActionLabel('Move')
                     ->schema([
                         Select::make('dining_table_id')->label('Free table')->required()

@@ -17,6 +17,7 @@ use App\Models\Restaurant;
 use App\Models\SelfOrder;
 use App\Models\SelfOrderItem;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\Money;
 use Illuminate\Support\Facades\URL;
 
@@ -43,6 +44,8 @@ final class ApiPresenter
             ],
             'feedback_enabled' => $r->feedback_enabled,
             'token_enabled' => $r->token_enabled,
+            // The platform admin's switches: the app hides the menus of a feature that is false.
+            'features' => array_combine(Features::keys(), array_map(fn (string $k): bool => $r->hasFeature($k), Features::keys())),
         ];
     }
 

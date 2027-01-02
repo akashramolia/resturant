@@ -48,7 +48,7 @@ class LoyaltySettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return Staff::canManage();
+        return Staff::canManage() && Staff::feature('loyalty', 'feedback');
     }
 
     public function mount(): void
@@ -61,7 +61,7 @@ class LoyaltySettings extends Page implements HasForms
     public function form(Schema $schema): Schema
     {
         return $schema->statePath('data')->components([
-            Section::make('Loyalty points')->columns(3)->schema([
+            Section::make('Loyalty points')->columns(3)->visible(fn (): bool => Staff::feature('loyalty'))->schema([
                 Toggle::make('loyalty_enabled')->label('Give loyalty points on bills')->live()->columnSpanFull()
                     ->helperText('Customers are found by mobile number on the bill. Points are used as a payment ("Loyalty points") on a later bill.'),
                 TextInput::make('loyalty_points_per_100')->label('Points per ₹100 paid')->numeric()->minValue(0)->maxValue(100)->required(),
@@ -76,11 +76,11 @@ class LoyaltySettings extends Page implements HasForms
                         return 'A ₹1,000 bill earns '.$pts.' points, worth ₹'.number_format($pts * $val, 2).' on a later bill ('.($per * $val).'% back).';
                     }),
             ]),
-            Section::make('Feedback after the meal')->schema([
+            Section::make('Feedback after the meal')->visible(fn (): bool => Staff::feature('feedback'))->schema([
                 Toggle::make('feedback_enabled')->label('Print a feedback link on each bill')
                     ->helperText('Guests rate food, service and ambience. Answers show under Customers > Feedback.'),
             ]),
-            Section::make('SMS')->schema([
+            Section::make('SMS')->visible(fn (): bool => Staff::feature('sms_offers'))->schema([
                 Placeholder::make('sms')->label('SMS provider')
                     ->content(fn (): string => app(SmsSender::class)->isLive()
                         ? 'Connected ('.app(SmsSender::class)->name().').'
