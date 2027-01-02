@@ -22,7 +22,7 @@ class Restaurant extends Model
         'self_order_enabled', 'kiosk_enabled', 'kiosk_token',
         'loyalty_enabled', 'loyalty_points_per_100', 'loyalty_point_value', 'loyalty_min_redeem', 'feedback_enabled',
         'token_enabled', 'token_order_types', 'queue_display_token',
-        'disabled_features', 'enabled_features',
+        'disabled_features', 'enabled_features', 'offline_enabled', 'offline_max_devices',
     ];
 
     protected $hidden = ['kiosk_token', 'queue_display_token'];
@@ -42,6 +42,8 @@ class Restaurant extends Model
             'feedback_enabled' => 'boolean',
             'token_enabled' => 'boolean',
             'disabled_features' => 'array',
+            'offline_enabled' => 'boolean',
+            'offline_max_devices' => 'integer',
         ];
     }
 
@@ -114,6 +116,12 @@ class Restaurant extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    /** @return HasMany<OfflineDevice, $this> */
+    public function offlineDevices(): HasMany
+    {
+        return $this->hasMany(OfflineDevice::class);
     }
 
     /** @return HasMany<User, $this> */
